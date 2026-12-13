@@ -198,15 +198,16 @@ Route::prefix('v1')->group(function (): void {
         });
 
         // Order management
+        // Order management (data penjualan: hanya admin & owner)
         Route::get('/orders', [
             OrderController::class,
             'index',
-        ])->middleware('role:admin,technician,operator');
+        ])->middleware('role:admin,owner');
 
         Route::get('/orders/{order}', [
             OrderController::class,
             'show',
-        ])->middleware('role:admin,technician,operator');
+        ])->middleware('role:admin,owner');
 
         // Dispense result
         // Route::post('/dispenses/{dispense}/complete', [
