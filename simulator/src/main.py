@@ -25,7 +25,7 @@ def main():
 
     # Initial temperature telemetry
     temperature = float(
-        os.getenv("SIMULATOR_TEMPERATURE_C", "72.5")
+        os.getenv("SIMULATOR_TEMPERATURE_C", "85")
     )
 
     telemetry_interval = max(

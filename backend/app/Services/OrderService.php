@@ -187,7 +187,7 @@ class OrderService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $slot) {
+                if (!$slot) {
                     throw ValidationException::withMessages([
                         'order_code' => [
                             "Machine slot {$item->slot_id} was not found.",
