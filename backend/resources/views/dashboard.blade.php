@@ -593,11 +593,12 @@
 
                     </div>
 
-                    <a href="{{ route('stock-slots.index') }}"
-                        class="text-xs font-medium text-cyan-300 hover:text-cyan-200">
-                        View stock
-                    </a>
-
+                        @if (auth()->user()->hasRole('admin', 'operator'))
+                        <a href="{{ route('stock-slots.index') }}"
+                            class="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                            View stock
+                        </a>
+                    @endif
                 </div>
 
             </div>

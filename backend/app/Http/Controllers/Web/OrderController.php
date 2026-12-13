@@ -49,11 +49,33 @@ class OrderController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        // Ringkasan keuangan.
+        // Order dianggap "uang masuk" bila sudah punya catatan pembayaran
+        // di tabel payments. Parameter $from membatasi periode berdasarkan
+        // waktu pembayaran dicatat.
+        $paidOrders = function ($from = null) {
+            return Order::query()->whereHas('payment', function ($q) use ($from) {
+                if ($from !== null) {
+                    $q->where('created_at', '>=', $from);
+                }
+            });
+        };
+
+        $finance = [
+            'today' => (float) $paidOrders(today())->sum('total_amount'),
+            'month' => (float) $paidOrders(now()->startOfMonth())->sum('total_amount'),
+            'total' => (float) $paidOrders()->sum('total_amount'),
+            'paid_orders' => $paidOrders()->count(),
+            // Sudah dibayar tetapi dispense gagal: kandidat refund.
+            'failed_paid_orders' => $paidOrders()->where('status', 'FAILED')->count(),
+        ];
+
         return view('orders.index', compact(
             'orders',
             'statuses',
             'search',
-            'status'
+            'status',
+            'finance'
         ));
     }
 }

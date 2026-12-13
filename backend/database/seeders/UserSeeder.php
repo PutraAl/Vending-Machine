@@ -36,5 +36,13 @@ class UserSeeder extends Seeder
                 'role' => 'operator',
             ]
         );
+        User::updateOrCreate(
+            ['email' => 'owner@example.com'],
+            [
+                'name' => 'Owner',
+                'password' => Hash::make('password'),
+                'role' => 'owner',
+            ]
+        );
     }
 }
