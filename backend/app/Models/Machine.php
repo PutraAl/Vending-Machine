@@ -76,4 +76,11 @@ class Machine extends Model
             fn(Builder $query) => $query->whereNotNull('temperature')
         );
     }
+    public function slotBatches(): HasMany
+    {
+        return $this->hasMany(
+            MachineSlotBatch::class,
+            'machine_id'
+        );
+    }
 }

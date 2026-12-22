@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\DispenseReconciliationController;
 use App\Http\Controllers\Api\MqttIngestController;
+use App\Http\Controllers\Api\MachineErrorController;
+use App\Http\Controllers\Api\RestockController;
 
 Route::prefix('v1')->group(function (): void {
     Route::post('/mqtt/ingest', MqttIngestController::class);
@@ -166,6 +168,7 @@ Route::prefix('v1')->group(function (): void {
         // Machine slots
         Route::scopeBindings()->group(function (): void {
 
+
             Route::get('/machines/{machine}/slots', [
                 MachineSlotController::class,
                 'index',
@@ -195,7 +198,35 @@ Route::prefix('v1')->group(function (): void {
                 MachineSlotController::class,
                 'updateStock',
             ])->middleware('role:admin,operator');
+
+            Route::post(
+                '/machines/{machine}/slots/{slot}/restocks',
+                [RestockController::class, 'store']
+            )->middleware('role:admin,operator');
         });
+
+        // Machine Alert History
+        Route::get(
+            '/machines/{machine}/alerts',
+            [MachineErrorController::class, 'index']
+        )->middleware('role:admin,technician');
+
+        Route::patch(
+            '/machines/{machine}/alerts/{alert}/resolve',
+            [MachineErrorController::class, 'resolve']
+        )->middleware('role:admin,technician');
+
+        // Restock History
+        Route::get(
+            '/machines/{machine}/restocks',
+            [RestockController::class, 'index']
+        )->middleware('role:admin,technician,operator');
+
+        // Shelf life per slot batch
+        Route::get(
+            '/machines/{machine}/shelf-life',
+            [RestockController::class, 'shelfLife']
+        )->middleware('role:admin,technician,operator');
 
         // Order management
         // Order management (data penjualan: hanya admin & owner)

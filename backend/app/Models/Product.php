@@ -23,7 +23,7 @@ class Product extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'is_active' => 'boolean',
-         'is_simulated' => 'boolean',
+        'is_simulated' => 'boolean',
     ];
 
 
@@ -34,6 +34,7 @@ class Product extends Model
             'category_id'
         );
     }
+
 
 
     public function machineSlots(): HasMany
@@ -49,6 +50,15 @@ class Product extends Model
         return $this->hasMany(
             OrderItem::class,
             'product_id'
+        );
+    }
+
+
+    public function batchAllocations(): HasMany
+    {
+        return $this->hasMany(
+            OrderItemBatchAllocation::class,
+            'order_item_id'
         );
     }
 }

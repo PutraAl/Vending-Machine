@@ -59,4 +59,12 @@ class MachineSlot extends Model
     {
         return max(0, $this->current_qty - $this->hold_qty);
     }
+
+    public function batches(): HasMany
+    {
+        return $this->hasMany(
+            MachineSlotBatch::class,
+            'slot_id'
+        );
+    }
 }

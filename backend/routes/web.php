@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DispensingController;
 use App\Http\Controllers\Web\MachineController;
 use App\Http\Controllers\Web\MachineErrorController;
+use App\Http\Controllers\Web\MachineReportController;
 use App\Http\Controllers\Web\MachineSlotController;
 use App\Http\Controllers\Web\OrderController;
 use App\Http\Controllers\Web\ProductController;
@@ -103,6 +104,10 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,operator,technician')->group(function (): void {
         Route::get('/dispensing', [DispensingController::class, 'index'])
             ->name('dispensing.index');
+
+        // Laporan per mesin: alert, restok, masa simpan
+        Route::get('/machine-reports', [MachineReportController::class, 'index'])
+            ->name('machine-reports.index');
     });
 
     // ========== ADMIN + OWNER: penjualan & keuangan ==========
