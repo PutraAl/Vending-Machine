@@ -131,6 +131,22 @@ class OrderService
 
             $order->items()->createMany($orderItems);
 
+            $order->load('items');
+
+            // Reserve stock from individual batches.
+            foreach ($order->items as $orderItem) {
+                $lockedSlot = MachineSlot::query()
+                    ->where('machine_id', $machineId)
+                    ->whereKey($orderItem->slot_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $this->batchInventoryService->reserveForOrderItem(
+                    $orderItem,
+                    $lockedSlot
+                );
+            }
+
             return $order->load([
                 'machine',
                 'items.product',
@@ -249,4 +265,7 @@ class OrderService
             ]);
         });
     }
+    public function __construct(
+        private readonly BatchInventoryService $batchInventoryService
+    ) {}
 }

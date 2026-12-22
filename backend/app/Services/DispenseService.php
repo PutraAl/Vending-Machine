@@ -11,7 +11,8 @@ use Illuminate\Validation\ValidationException;
 class DispenseService
 {
     public function __construct(
-        private readonly MqttService $mqttService
+        private readonly MqttService $mqttService,
+        private readonly BatchInventoryService $batchInventoryService
     ) {}
 
     public function startDispense(Order $order): Dispense
@@ -29,7 +30,7 @@ class DispenseService
                     ],
                 ]);
             }
-          
+
 
             // Get the latest temperature telemetry for this machine.
             $temperatureTelemetry = $lockedOrder->machine
@@ -124,6 +125,10 @@ class DispenseService
                     ],
                 ]);
             }
+            $this->batchInventoryService->reserveForOrderItem(
+                $item,
+                $slot
+            );
 
             $dispense = Dispense::create([
                 'order_id' => $lockedOrder->id,
@@ -218,6 +223,10 @@ class DispenseService
                     ],
                 ]);
             }
+            $this->batchInventoryService->reserveForOrderItem(
+                $item,
+                $slot
+            );
 
             /*
              * Physical stock leaves the machine here.
@@ -226,6 +235,9 @@ class DispenseService
                 'current_qty',
                 $item->quantity
             );
+            $this->batchInventoryService->consumeForOrderItem(
+                $item
+            );
 
             /*
              * Reservation is consumed here.
@@ -233,6 +245,9 @@ class DispenseService
             $slot->decrement(
                 'hold_qty',
                 $item->quantity
+            );
+            $this->batchInventoryService->consumeForOrderItem(
+                $item
             );
 
             $lockedDispense->update([
@@ -307,11 +322,17 @@ class DispenseService
                         $slot->hold_qty,
                         $item->quantity
                     );
+                    $this->batchInventoryService->releaseForOrderItem(
+                        $item
+                    );
 
                     if ($releaseQty > 0) {
                         $slot->decrement(
                             'hold_qty',
                             $releaseQty
+                        );
+                        $this->batchInventoryService->consumeForOrderItem(
+                            $item
                         );
                     }
                 }

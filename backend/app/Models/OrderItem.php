@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderItem extends Model
 {
@@ -43,6 +44,14 @@ class OrderItem extends Model
         return $this->belongsTo(
             MachineSlot::class,
             'slot_id'
+        );
+    }
+
+    public function batchAllocations(): HasMany
+    {
+        return $this->hasMany(
+            OrderItemBatchAllocation::class,
+            'order_item_id'
         );
     }
 }
