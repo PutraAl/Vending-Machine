@@ -37,7 +37,7 @@
                 {{ number_format($machinesReporting) }}
             </p>
             <p class="mt-2 text-[11px] text-slate-600">
-                Mesin dengan telemetry dalam 15 detik terakhir
+                Mesin dengan telemetry dalam {{ $temperatureStaleSeconds }} detik terakhir
             </p>
         </div>
 
@@ -49,8 +49,9 @@
                     : '—' }}
             </p>
             <p class="mt-2 text-[11px] text-slate-600">
-                {{ $latestTemperature?->created_at?->format('d M Y, H:i:s')
-                    ?? 'Belum ada data suhu' }}
+                {{ $latestTemperature?->created_at
+                    ? $latestTemperature->created_at->formatLocal('d M Y, H:i:s') . ' WIB'
+                    : 'Belum ada data suhu' }}
             </p>
         </div>
 
@@ -185,10 +186,10 @@
 
                             <td class="whitespace-nowrap px-5 py-4">
                                 <p class="text-slate-300">
-                                    {{ $telemetry->created_at?->format('d M Y') ?? '—' }}
+                                    {{ $telemetry->created_at?->formatLocal('d M Y') ?? '—' }}
                                 </p>
                                 <p class="mt-1 text-xs text-slate-500">
-                                    {{ $telemetry->created_at?->format('H:i:s') ?? '' }}
+                                    {{ $telemetry->created_at ? $telemetry->created_at->formatLocal('H:i:s') . ' WIB' : '' }}
                                 </p>
                             </td>
                         </tr>

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateMachineSlotRequest;
 use App\Http\Requests\UpdateMachineSlotStockRequest;
 use App\Models\Machine;
 use App\Models\MachineSlot;
+use App\Services\BatchInventoryService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 
 class MachineSlotController extends Controller
 {
+    public function __construct(
+        private readonly BatchInventoryService $batchInventoryService
+    ) {
+    }
     public function index(
         Request $request,
         Machine $machine
@@ -65,7 +70,17 @@ class MachineSlotController extends Controller
         $data['machine_id'] = $machine->id;
 
         try {
-            $slot = MachineSlot::create($data);
+            $slot = DB::transaction(function () use ($data, $request) {
+                $created = MachineSlot::create($data);
+
+                $this->batchInventoryService->syncSlotBatches(
+                    $created,
+                    $request->user()?->id,
+                    'OPENING_BALANCE'
+                );
+
+                return $created;
+            });
         } catch (QueryException $exception) {
             if (in_array($exception->getCode(), ['23000', '23505'], true)) {
                 return response()->json([
@@ -107,7 +122,20 @@ class MachineSlotController extends Controller
         $data = $request->validated();
 
         try {
-            $slot->update($data);
+            DB::transaction(function () use ($slot, $data, $request) {
+                $lockedSlot = MachineSlot::query()
+                    ->whereKey($slot->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $lockedSlot->update($data);
+
+                $this->batchInventoryService->syncSlotBatches(
+                    $lockedSlot->fresh(),
+                    $request->user()?->id,
+                    'COMPLETED'
+                );
+            });
         } catch (QueryException $exception) {
             if (in_array($exception->getCode(), ['23000', '23505'], true)) {
                 return response()->json([
@@ -201,6 +229,12 @@ class MachineSlotController extends Controller
             $lockedSlot->update([
                 'current_qty' => $newCurrentQty,
             ]);
+
+            $this->batchInventoryService->syncSlotBatches(
+                $lockedSlot->fresh(),
+                $request->user()?->id,
+                'COMPLETED'
+            );
 
             return $lockedSlot->fresh('product');
         });

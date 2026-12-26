@@ -239,18 +239,25 @@ class MqttService
         int $dispenseId,
         int $machineId,
         string $slot,
-        int $quantity
+        int $quantity,
+        ?string $deviceUid = null
     ): void {
+        $payload = [
+            'command' => 'DISPENSE',
+            'dispense_id' => $dispenseId,
+            'machine_id' => $machineId,
+            'slot' => $slot,
+            'quantity' => $quantity,
+            'expires_at' => now('UTC')->addSeconds(55)->toIso8601String(),
+        ];
+
+        if ($deviceUid !== null && trim($deviceUid) !== '') {
+            $payload['device_uid'] = trim($deviceUid);
+        }
+
         $this->publish(
             config('mqtt.topics.command'),
-            [
-                'command' => 'DISPENSE',
-                'dispense_id' => $dispenseId,
-                'machine_id' => $machineId,
-                'slot' => $slot,
-                'quantity' => $quantity,
-                'expires_at' => now('UTC')->addSeconds(55)->toIso8601String(),
-            ],
+            $payload,
             MqttClient::QOS_AT_LEAST_ONCE
         );
     }

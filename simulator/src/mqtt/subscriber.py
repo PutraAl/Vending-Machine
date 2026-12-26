@@ -13,10 +13,17 @@ class MQTTSubscriber:
     def __init__(self, mqtt_client):
         self.mqtt = mqtt_client
         self.publisher = MQTTPublisher(mqtt_client)
-        # Machine identity
-        self.machine_id = int(
-            os.getenv("MQTT_MACHINE_ID", "1")
-        )
+        # Machine identity (supports immutable device_uid + legacy machine_id)
+        raw_device_uid = os.getenv("MQTT_DEVICE_UID", "").strip()
+        self.device_uid = raw_device_uid or None
+
+        raw_machine_id = os.getenv("MQTT_MACHINE_ID", "").strip()
+        if raw_machine_id:
+            self.machine_id = int(raw_machine_id)
+        elif self.device_uid:
+            self.machine_id = None
+        else:
+            self.machine_id = 1
 
         # Laravel commands include machine identity and expiry; require both
         # by default while keeping environment switches for controlled legacy use.
@@ -246,66 +253,130 @@ class MQTTSubscriber:
             self.publisher.publish_error("INVALID_DISPENSE_COMMAND")
             return
 
-                # ==========================================
-        # MACHINE ID VALIDATION
+        # ==========================================
+        # MACHINE IDENTITY VALIDATION (device_uid + legacy machine_id)
         # ==========================================
 
+        def _parse_machine_id(value):
+            if isinstance(value, bool):
+                raise ValueError("Boolean machine_id is invalid")
+
+            if isinstance(value, int):
+                return value
+
+            if isinstance(value, str) and value.strip().isdigit():
+                return int(value.strip())
+
+            raise ValueError("Invalid machine_id format")
+
+        raw_device_uid = payload.get("device_uid")
         raw_machine_id = payload.get("machine_id")
 
-        if raw_machine_id is None:
+        if self.device_uid:
+            if raw_device_uid is not None:
+                if (
+                    not isinstance(raw_device_uid, str)
+                    or not raw_device_uid.strip()
+                ):
+                    print(
+                        "[SECURITY] Command rejected: "
+                        "device_uid format is invalid."
+                    )
+                    self.publisher.publish_error("INVALID_DEVICE_UID")
+                    return
 
-            if self.require_machine_id:
+                if raw_device_uid.strip() != self.device_uid:
+                    print(
+                        f"[SECURITY] Command rejected: "
+                        f"target device_uid={raw_device_uid.strip()}, "
+                        f"current device_uid={self.device_uid}"
+                    )
+                    self.publisher.publish_error("WRONG_DEVICE_UID")
+                    return
+
+                if self.machine_id is not None and raw_machine_id is not None:
+                    try:
+                        command_machine_id = _parse_machine_id(raw_machine_id)
+                    except ValueError:
+                        self.publisher.publish_error("INVALID_MACHINE_ID")
+                        return
+
+                    if command_machine_id != self.machine_id:
+                        print(
+                            f"[SECURITY] Command rejected: "
+                            f"target machine={command_machine_id}, "
+                            f"current machine={self.machine_id}"
+                        )
+                        self.publisher.publish_error("WRONG_MACHINE_ID")
+                        return
+
+            elif self.machine_id is not None and raw_machine_id is not None:
+                try:
+                    command_machine_id = _parse_machine_id(raw_machine_id)
+                except ValueError:
+                    self.publisher.publish_error("INVALID_MACHINE_ID")
+                    return
+
+                if command_machine_id != self.machine_id:
+                    print(
+                        f"[SECURITY] Command rejected: "
+                        f"target machine={command_machine_id}, "
+                        f"current machine={self.machine_id}"
+                    )
+                    self.publisher.publish_error("WRONG_MACHINE_ID")
+                    return
+
+            elif self.require_machine_id:
                 print(
                     "[SECURITY] Command rejected: "
-                    "machine_id is required."
+                    "device_uid is required."
                 )
-
-                self.publisher.publish_error(
-                    "MISSING_MACHINE_ID"
-                )
+                self.publisher.publish_error("MISSING_DEVICE_UID")
                 return
 
-            print(
-                "[SECURITY] Warning: command has no machine_id. "
-                "Compatibility mode is enabled."
-            )
-
+            else:
+                print(
+                    "[SECURITY] Warning: command has no device_uid/machine_id. "
+                    "Compatibility mode is enabled."
+                )
         else:
+            if raw_machine_id is None:
+                if self.require_machine_id:
+                    print(
+                        "[SECURITY] Command rejected: "
+                        "machine_id is required."
+                    )
 
-            try:
-                if isinstance(raw_machine_id, bool):
-                    raise ValueError("Boolean machine_id is invalid")
-
-                if isinstance(raw_machine_id, int):
-                    command_machine_id = raw_machine_id
-
-                elif (
-                    isinstance(raw_machine_id, str)
-                    and raw_machine_id.strip().isdigit()
-                ):
-                    command_machine_id = int(raw_machine_id.strip())
-
-                else:
-                    raise ValueError("Invalid machine_id format")
-
-            except ValueError:
-                self.publisher.publish_error(
-                    "INVALID_MACHINE_ID"
-                )
-                return
-
-            if command_machine_id != self.machine_id:
+                    self.publisher.publish_error(
+                        "MISSING_MACHINE_ID"
+                    )
+                    return
 
                 print(
-                    f"[SECURITY] Command rejected: "
-                    f"target machine={command_machine_id}, "
-                    f"current machine={self.machine_id}"
+                    "[SECURITY] Warning: command has no machine_id. "
+                    "Compatibility mode is enabled."
                 )
 
-                self.publisher.publish_error(
-                    "WRONG_MACHINE_ID"
-                )
-                return
+            else:
+                try:
+                    command_machine_id = _parse_machine_id(raw_machine_id)
+                except ValueError:
+                    self.publisher.publish_error(
+                        "INVALID_MACHINE_ID"
+                    )
+                    return
+
+                if command_machine_id != self.machine_id:
+                    print(
+                        f"[SECURITY] Command rejected: "
+                        f"target machine={command_machine_id}, "
+                        f"current machine={self.machine_id}"
+                    )
+
+                    self.publisher.publish_error(
+                        "WRONG_MACHINE_ID"
+                    )
+                    return
         print(f"\n[MQTT] Raw message: {raw_message}")
         print(f"[MQTT] Command received: {payload}")
 

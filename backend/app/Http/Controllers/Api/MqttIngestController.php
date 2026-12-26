@@ -9,6 +9,7 @@ use App\Models\MachineError;
 use App\Models\MachineSlot;
 use App\Models\Telemetry;
 use App\Services\DispenseService;
+use App\Services\MachinePresenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\Validator;
 class MqttIngestController extends Controller
 {
     public function __construct(
-        private readonly DispenseService $dispenseService
+        private readonly DispenseService $dispenseService,
+        private readonly MachinePresenceService $machinePresenceService
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -48,24 +50,21 @@ class MqttIngestController extends Controller
         $topic = $validated['topic'];
         $payload = $validated['payload'];
 
-        $machineId = filter_var(
-            $payload['machine_id'] ?? null,
-            FILTER_VALIDATE_INT
-        );
-
-        if ($machineId === false || $machineId < 1) {
+        if (! Machine::hasValidMqttIdentity($payload)) {
             return response()->json([
-                'message' => 'Invalid or missing machine_id.',
+                'message' => 'Invalid or missing device_uid or machine_id.',
             ], 422);
         }
 
-        $machine = Machine::find($machineId);
+        $machine = Machine::resolveFromMqttPayload($payload);
 
         if (! $machine) {
             return response()->json([
                 'message' => 'Machine not found.',
             ], 404);
         }
+
+        $machineId = (int) $machine->id;
 
         switch ($topic) {
             case 'vending/machine/temperature':
@@ -93,6 +92,8 @@ class MqttIngestController extends Controller
                     'created_at' => now(),
                 ]);
 
+                $this->machinePresenceService->markOnline($machine);
+
                 break;
 
             case 'vending/machine/status':
@@ -107,19 +108,27 @@ class MqttIngestController extends Controller
                     ], 422);
                 }
 
+                $normalizedState = strtoupper(trim($state));
+
                 Telemetry::create([
                     'machine_id' => $machineId,
                     'temperature' => null,
-                    'state' => strtoupper(trim($state)),
+                    'state' => $normalizedState,
                     'door_status' => null,
                     'created_at' => now(),
                 ]);
+
+                if ($normalizedState === 'OFFLINE') {
+                    $this->machinePresenceService->markOffline($machine);
+                } else {
+                    $this->machinePresenceService->markOnline($machine);
+                }
 
                 // Complete dispense only after confirmed DONE.
                 $dispenseId = $payload['dispense_id'] ?? null;
 
                 if (
-                    strtoupper(trim($state)) === 'DONE'
+                    $normalizedState === 'DONE'
                     && is_numeric($dispenseId)
                     && (int) $dispenseId > 0
                 ) {
@@ -188,6 +197,8 @@ class MqttIngestController extends Controller
                 }
 
                 // Inventory telemetry must not overwrite business stock.
+                $this->machinePresenceService->markOnline($machine);
+
                 break;
 
             case 'vending/machine/error':
@@ -256,6 +267,8 @@ class MqttIngestController extends Controller
                     'created_at' => now(),
                 ]);
 
+                $this->machinePresenceService->markOnline($machine);
+
                 // Only a confirmed failure releases reserved stock.
                 $dispenseId = $payload['dispense_id'] ?? null;
 
@@ -281,6 +294,7 @@ class MqttIngestController extends Controller
         Log::info('MQTT telemetry ingested.', [
             'topic' => $topic,
             'machine_id' => $machineId,
+            'device_uid' => $machine->device_uid,
         ]);
 
         return response()->json([
@@ -288,6 +302,8 @@ class MqttIngestController extends Controller
             'message' => 'MQTT message processed.',
             'topic' => $topic,
             'machine_id' => $machineId,
+            'device_uid' => $machine->device_uid,
+            'machine_status' => $machine->status,
         ]);
     }
 }

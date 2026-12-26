@@ -6,6 +6,7 @@ use App\Models\Dispense;
 use App\Models\MachineSlot;
 use App\Models\Telemetry;
 use App\Services\DispenseService;
+use App\Services\MachinePresenceService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,8 @@ class MqttListenCommand extends Command
     protected $description = 'Listen for vending machine MQTT messages';
 
     public function __construct(
-        private readonly DispenseService $dispenseService
+        private readonly DispenseService $dispenseService,
+        private readonly MachinePresenceService $machinePresenceService
     ) {
         parent::__construct();
     }
@@ -321,21 +323,17 @@ class MqttListenCommand extends Command
             return;
         }
 
-        $machineId = $this->getMachineId($payload);
+        $machine = $this->resolveMachine($payload);
 
-        if (! $machineId) {
+        if (! $machine) {
             $this->warn(
-                '[MQTT] Status message has missing or invalid machine_id.'
+                '[MQTT] Status message has missing, invalid, or unknown machine identity.'
             );
 
             return;
         }
 
-        if (! Machine::whereKey($machineId)->exists()) {
-            $this->warn("[MQTT] Machine {$machineId} was not found.");
-
-            return;
-        }
+        $machineId = (int) $machine->id;
 
         $state = $payload['state'] ?? null;
         $dispenseId = $payload['dispense_id'] ?? null;
@@ -348,13 +346,21 @@ class MqttListenCommand extends Command
             return;
         }
 
+        $normalizedState = strtoupper(trim((string) $state));
+
         Telemetry::create([
             'machine_id' => $machineId,
             'temperature' => null,
-            'state' => (string) $state,
+            'state' => $normalizedState,
             'door_status' => null,
             'created_at' => now(),
         ]);
+
+        if ($normalizedState === 'OFFLINE') {
+            $this->machinePresenceService->markOffline($machine);
+        } else {
+            $this->machinePresenceService->markOnline($machine);
+        }
 
         $this->info(
             "[MQTT] Machine {$machineId} state: {$state}"
@@ -399,17 +405,14 @@ class MqttListenCommand extends Command
             return;
         }
 
-        $machineId = $this->getMachineId($payload);
+        $machine = $this->resolveMachine($payload);
 
-        if (! $machineId) {
-            $this->warn('[MQTT] Invalid machine_id.');
+        if (! $machine) {
+            $this->warn('[MQTT] Error message has missing, invalid, or unknown machine identity.');
             return;
         }
 
-        if (! Machine::whereKey($machineId)->exists()) {
-            $this->warn("[MQTT] Machine {$machineId} was not found.");
-            return;
-        }
+        $machineId = (int) $machine->id;
 
         $rawErrorCode = $payload['error']
             ?? $payload['error_code']
@@ -515,6 +518,8 @@ class MqttListenCommand extends Command
             'created_at' => now(),
         ]);
 
+        $this->machinePresenceService->markOnline($machine);
+
         /*
      * Error umum tetap dicatat meskipun tidak memiliki
      * dispense_id. Tanpa ID, jangan menyentuh dispense.
@@ -575,21 +580,17 @@ class MqttListenCommand extends Command
             return;
         }
 
-        $machineId = $this->getMachineId($payload);
+        $machine = $this->resolveMachine($payload);
 
-        if (! $machineId) {
+        if (! $machine) {
             $this->warn(
-                '[MQTT] Temperature message has missing or invalid machine_id.'
+                '[MQTT] Temperature message has missing, invalid, or unknown machine identity.'
             );
 
             return;
         }
 
-        if (! Machine::whereKey($machineId)->exists()) {
-            $this->warn("[MQTT] Machine {$machineId} was not found.");
-
-            return;
-        }
+        $machineId = (int) $machine->id;
 
         $temperature = $payload['temperature'] ?? null;
 
@@ -623,6 +624,8 @@ class MqttListenCommand extends Command
             'created_at' => now(),
         ]);
 
+        $this->machinePresenceService->markOnline($machine);
+
         $this->info(
             "[MQTT] Machine {$machineId} temperature: {$temperature}"
         );
@@ -642,15 +645,17 @@ class MqttListenCommand extends Command
             return;
         }
 
-        $machineId = $this->getMachineId($payload);
+        $machine = $this->resolveMachine($payload);
 
-        if (! $machineId) {
+        if (! $machine) {
             $this->warn(
-                '[MQTT] Inventory message has missing or invalid machine_id.'
+                '[MQTT] Inventory message has missing, invalid, or unknown machine identity.'
             );
 
             return;
         }
+
+        $machineId = (int) $machine->id;
 
         $slotCode = $payload['slot'] ?? null;
         $currentQty = $payload['current_qty'] ?? null;
@@ -689,6 +694,8 @@ class MqttListenCommand extends Command
 
             return;
         }
+
+        $this->machinePresenceService->markOnline($machine);
 
         /*
          * Never allow telemetry to overwrite a reservation.
@@ -862,18 +869,13 @@ class MqttListenCommand extends Command
         return $payload;
     }
 
-    private function getMachineId(
+    private function resolveMachine(
         array $payload
-    ): ?int {
-        $machineId = $payload['machine_id'] ?? null;
-
-        if (
-            $machineId === null
-            || ! is_numeric($machineId)
-        ) {
+    ): ?Machine {
+        if (! Machine::hasValidMqttIdentity($payload)) {
             return null;
         }
 
-        return (int) $machineId;
+        return Machine::resolveFromMqttPayload($payload);
     }
 }
