@@ -164,10 +164,10 @@
 
                                 <td class="whitespace-nowrap px-5 py-4">
                                     <p class="text-slate-300">
-                                        {{ $order->created_at?->format('d M Y') ?? '—' }}
+                                        {{ $order->created_at?->formatLocal('d M Y') ?? '—' }}
                                     </p>
                                     <p class="mt-1 text-xs text-slate-500">
-                                        {{ $order->created_at?->format('H:i:s') ?? '' }}
+                                        {{ $order->created_at ? $order->created_at->formatLocal('H:i:s') . ' WIB' : '' }}
                                     </p>
                                 </td>
                             </tr>

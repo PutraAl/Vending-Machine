@@ -135,10 +135,10 @@
                                     <td class="max-w-sm break-words px-5 py-4 text-xs text-slate-400">{{ $alert->message }}</td>
                                     <td class="px-5 py-4 text-xs text-slate-300">{{ strtoupper($alert->severity) }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $alert->created_at?->format('d M Y H:i:s') }}
+                                        {{ $alert->created_at ? $alert->created_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $alert->resolved_at?->format('d M Y H:i:s') ?? '—' }}
+                                        {{ $alert->resolved_at ? $alert->resolved_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
                                     </td>
                                     <td class="px-5 py-4">
                                         @if ($alert->resolved_at)
@@ -177,7 +177,7 @@
                                     </td>
                                     <td class="px-5 py-4 text-slate-300">{{ number_format($restock->quantity_added) }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $restock->filled_at?->format('d M Y H:i:s') ?? '—' }}
+                                        {{ $restock->filled_at ? $restock->filled_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
                                     </td>
                                     <td class="px-5 py-4 text-xs text-slate-400">{{ $restock->performer?->name ?? '—' }}</td>
                                     <td class="px-5 py-4">
@@ -223,13 +223,13 @@
                                     </td>
                                     <td class="px-5 py-4 text-slate-300">{{ number_format($batch->quantity_remaining) }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $batch->filled_at?->format('d M Y H:i') ?? '—' }}
+                                        {{ $batch->filled_at ? $batch->filled_at->formatLocal('d M Y H:i') . ' WIB' : '—' }}
                                     </td>
-                                    <td class="px-5 py-4 text-slate-300">
+                                    <td class="whitespace-nowrap px-5 py-4 text-slate-300">
                                         {{ $batch->shelf_life_minutes ? $batch->shelf_life_minutes . ' menit' : '—' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $batch->expires_at?->format('d M Y H:i') ?? '—' }}
+                                        {{ $batch->expires_at ? $batch->expires_at->formatLocal('d M Y H:i') . ' WIB' : '—' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
                                         {{ $fmtRemaining($batch->remaining_seconds) }}

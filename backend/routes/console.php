@@ -12,4 +12,8 @@ Schedule::command('vending:check-stale-dispenses --minutes=3')
     ->everyMinute()
     ->withoutOverlapping();
 
+Schedule::command('vending:sync-machine-status')
+    ->everyMinute()
+    ->withoutOverlapping();
+
     

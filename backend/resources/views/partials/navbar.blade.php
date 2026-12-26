@@ -38,6 +38,35 @@
         {{-- Right --}}
         <div class="flex shrink-0 items-center gap-2">
 
+            {{-- Live WIB Clock --}}
+            <div
+                x-data="{
+                    label: @js(now()->formatLocal('d M Y, H:i:s') . ' WIB'),
+                    init() {
+                        const fmt = new Intl.DateTimeFormat('id-ID', {
+                            timeZone: @js(config('app.display_timezone', 'Asia/Jakarta')),
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: false,
+                        });
+                        const tick = () => {
+                            this.label = fmt.format(new Date()).replace(/\./g, ':') + ' WIB';
+                        };
+                        tick();
+                        setInterval(tick, 1000);
+                    }
+                }"
+                class="hidden items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2 text-[11px] font-medium tabular-nums text-slate-300 xl:flex"
+                title="Waktu lokal tersinkronisasi (WIB / Asia/Jakarta)"
+            >
+                <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+                <span x-text="label"></span>
+            </div>
+
             {{-- Connection --}}
             <div
                 class="hidden items-center gap-2 rounded-xl border border-emerald-400/10 bg-emerald-400/[0.04] px-3 py-2 md:flex">

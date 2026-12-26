@@ -96,6 +96,27 @@ class BatchInventoryService
         }
 
         if ($remaining > 0) {
+            $hasExpiredStock = MachineSlotBatch::query()
+                ->where('machine_id', $slot->machine_id)
+                ->where('slot_id', $slot->id)
+                ->where('product_id', $item->product_id)
+                ->whereIn('restock_status', [
+                    'COMPLETED',
+                    'OPENING_BALANCE',
+                ])
+                ->where('quantity_remaining', '>', 0)
+                ->whereNotNull('expires_at')
+                ->where('expires_at', '<=', now())
+                ->exists();
+
+            if ($hasExpiredStock) {
+                throw ValidationException::withMessages([
+                    'batch' => [
+                        'Stok pada slot ini sudah melewati masa simpan (kedaluwarsa). Silakan hubungi operator untuk restok.',
+                    ],
+                ]);
+            }
+
             throw ValidationException::withMessages([
                 'batch' => [
                     'Insufficient batch stock. Check the batch inventory for this slot.',
@@ -204,5 +225,256 @@ class BatchInventoryService
                 $quantity
             );
         }
+    }
+
+    /**
+     * Keep active non-expired batches aligned with the slot's physical current_qty.
+     * Returns net quantity added (positive) or reduced (negative).
+     */
+    public function syncSlotBatches(
+        MachineSlot $slot,
+        ?int $performedBy = null,
+        string $restockStatus = 'COMPLETED'
+    ): int {
+        $now = now();
+
+        // Clear unreserved stock from batches assigned to a previous product on this slot.
+        $mismatchedBatches = MachineSlotBatch::query()
+            ->where('slot_id', $slot->id)
+            ->where('product_id', '!=', $slot->product_id)
+            ->whereIn('restock_status', [
+                'COMPLETED',
+                'OPENING_BALANCE',
+            ])
+            ->whereColumn('quantity_remaining', '>', 'quantity_reserved')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($mismatchedBatches as $batch) {
+            $batch->update([
+                'quantity_remaining' => $batch->quantity_reserved,
+            ]);
+        }
+
+        $activeBatches = MachineSlotBatch::query()
+            ->where('machine_id', $slot->machine_id)
+            ->where('slot_id', $slot->id)
+            ->where('product_id', $slot->product_id)
+            ->whereIn('restock_status', [
+                'COMPLETED',
+                'OPENING_BALANCE',
+            ])
+            ->where('quantity_remaining', '>', 0)
+            ->where(function ($query) use ($now) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', $now);
+            })
+            ->orderByDesc('filled_at')
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->get();
+
+        $batchRemaining = (int) $activeBatches->sum('quantity_remaining');
+        $diff = (int) $slot->current_qty - $batchRemaining;
+
+        if ($diff > 0) {
+            $shelfLife = (int) config('vending.default_shelf_life_minutes', 1440);
+
+            MachineSlotBatch::create([
+                'machine_id' => $slot->machine_id,
+                'slot_id' => $slot->id,
+                'product_id' => $slot->product_id,
+                'quantity_added' => $diff,
+                'quantity_remaining' => $diff,
+                'quantity_reserved' => 0,
+                'filled_at' => $now,
+                'shelf_life_minutes' => $shelfLife > 0 ? $shelfLife : null,
+                'expires_at' => $shelfLife > 0
+                    ? $now->copy()->addMinutes($shelfLife)
+                    : null,
+                'restock_status' => $restockStatus,
+                'performed_by' => $performedBy,
+            ]);
+        } elseif ($diff < 0) {
+            $toReduce = abs($diff);
+
+            foreach ($activeBatches as $batch) {
+                $reducible = max(
+                    0,
+                    (int) $batch->quantity_remaining - (int) $batch->quantity_reserved
+                );
+
+                if ($reducible <= 0) {
+                    continue;
+                }
+
+                $reduction = min($reducible, $toReduce);
+
+                $batch->decrement('quantity_remaining', $reduction);
+                $toReduce -= $reduction;
+
+                if ($toReduce === 0) {
+                    break;
+                }
+            }
+        }
+
+        return $diff;
+    }
+
+    /**
+     * Clear unreserved stock on expired batches for a slot and create fresh opening batch(es).
+     */
+    public function refreshExpiredBatchesForSlot(
+        MachineSlot $slot,
+        ?int $performedBy = null
+    ): int {
+        $now = now();
+
+        $expiredBatches = MachineSlotBatch::query()
+            ->where('machine_id', $slot->machine_id)
+            ->where('slot_id', $slot->id)
+            ->whereIn('restock_status', [
+                'COMPLETED',
+                'OPENING_BALANCE',
+            ])
+            ->whereColumn('quantity_remaining', '>', 'quantity_reserved')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', $now)
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($expiredBatches as $batch) {
+            $batch->update([
+                'quantity_remaining' => $batch->quantity_reserved,
+            ]);
+        }
+
+        return $this->syncSlotBatches($slot, $performedBy, 'OPENING_BALANCE');
+    }
+
+    /**
+     * Restock or replace stock on a locked slot with a fresh shelf-life batch.
+     */
+    public function restockSlot(
+        MachineSlot $slot,
+        int $quantity,
+        ?int $shelfLifeMinutes = null,
+        string $mode = 'replace',
+        ?int $performedBy = null
+    ): MachineSlotBatch {
+        $now = now();
+        $shelfLife = (int) ($shelfLifeMinutes ?: config('vending.default_shelf_life_minutes', 1440));
+        $expiresAt = $shelfLife > 0 ? $now->copy()->addMinutes($shelfLife) : null;
+
+        // Clear unreserved stock on expired batches first.
+        $expiredBatches = MachineSlotBatch::query()
+            ->where('machine_id', $slot->machine_id)
+            ->where('slot_id', $slot->id)
+            ->whereIn('restock_status', [
+                'COMPLETED',
+                'OPENING_BALANCE',
+            ])
+            ->whereColumn('quantity_remaining', '>', 'quantity_reserved')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', $now)
+            ->lockForUpdate()
+            ->get();
+
+        $expiredCleared = 0;
+
+        foreach ($expiredBatches as $batch) {
+            $cleared = max(0, (int) $batch->quantity_remaining - (int) $batch->quantity_reserved);
+            $expiredCleared += $cleared;
+
+            $batch->update([
+                'quantity_remaining' => $batch->quantity_reserved,
+            ]);
+        }
+
+        if ($mode === 'replace') {
+            if ($quantity > $slot->capacity) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Jumlah stok baru tidak boleh melebihi kapasitas slot.'],
+                ]);
+            }
+
+            if ($quantity < $slot->hold_qty) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Jumlah stok baru tidak boleh lebih rendah dari stok yang sedang direservasi.'],
+                ]);
+            }
+
+            $newBatchQty = $quantity - (int) $slot->hold_qty;
+
+            if ($newBatchQty < 1) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Jumlah stok baru harus lebih besar dari stok yang sedang direservasi untuk membuat batch baru.'],
+                ]);
+            }
+
+            $otherActiveBatches = MachineSlotBatch::query()
+                ->where('machine_id', $slot->machine_id)
+                ->where('slot_id', $slot->id)
+                ->whereIn('restock_status', [
+                    'COMPLETED',
+                    'OPENING_BALANCE',
+                ])
+                ->whereColumn('quantity_remaining', '>', 'quantity_reserved')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($otherActiveBatches as $batch) {
+                $batch->update([
+                    'quantity_remaining' => $batch->quantity_reserved,
+                ]);
+            }
+
+            $slot->update([
+                'current_qty' => $quantity,
+            ]);
+
+            return MachineSlotBatch::create([
+                'machine_id' => $slot->machine_id,
+                'slot_id' => $slot->id,
+                'product_id' => $slot->product_id,
+                'quantity_added' => $newBatchQty,
+                'quantity_remaining' => $newBatchQty,
+                'quantity_reserved' => 0,
+                'filled_at' => $now,
+                'shelf_life_minutes' => $shelfLife > 0 ? $shelfLife : null,
+                'expires_at' => $expiresAt,
+                'restock_status' => 'COMPLETED',
+                'performed_by' => $performedBy,
+            ]);
+        }
+
+        // mode === 'add'
+        $baseQty = max((int) $slot->hold_qty, (int) $slot->current_qty - $expiredCleared);
+        $newTotal = $baseQty + $quantity;
+
+        if ($newTotal > $slot->capacity) {
+            throw ValidationException::withMessages([
+                'quantity' => ['Jumlah tambahan melebihi kapasitas slot.'],
+            ]);
+        }
+
+        $slot->update([
+            'current_qty' => $newTotal,
+        ]);
+
+        return MachineSlotBatch::create([
+            'machine_id' => $slot->machine_id,
+            'slot_id' => $slot->id,
+            'product_id' => $slot->product_id,
+            'quantity_added' => $quantity,
+            'quantity_remaining' => $quantity,
+            'quantity_reserved' => 0,
+            'filled_at' => $now,
+            'shelf_life_minutes' => $shelfLife > 0 ? $shelfLife : null,
+            'expires_at' => $expiresAt,
+            'restock_status' => 'COMPLETED',
+            'performed_by' => $performedBy,
+        ]);
     }
 }

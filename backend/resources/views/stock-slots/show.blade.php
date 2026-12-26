@@ -144,6 +144,24 @@
                                 $stockPercentage = $slot->capacity > 0
                                     ? ($slot->current_qty / $slot->capacity) * 100
                                     : 0;
+                                $meta = $slotMeta[$slot->id] ?? [
+                                    'fresh_qty' => 0,
+                                    'expired_qty' => 0,
+                                    'shelf_status' => 'empty',
+                                    'earliest_expires_at' => null,
+                                ];
+                                $isExpired = $meta['shelf_status'] === 'expired';
+                                $isNearExpiry = $meta['shelf_status'] === 'near_expiry';
+                                $restockPayload = [
+                                    'id' => $slot->id,
+                                    'slot_code' => $slot->slot_code,
+                                    'product_name' => $slot->product->name,
+                                    'capacity' => $slot->capacity,
+                                    'current_qty' => $slot->current_qty,
+                                    'hold_qty' => $slot->hold_qty,
+                                    'expired_qty' => $meta['expired_qty'],
+                                    'is_expired' => $isExpired,
+                                ];
                             @endphp
 
                             <tr class="group transition hover:bg-white/[0.02]">
@@ -197,11 +215,41 @@
                                             <div class="h-full rounded-full transition-all {{ $slot->current_qty === 0 ? 'bg-rose-400' : ($stockPercentage <= 30 ? 'bg-amber-400' : 'bg-emerald-400') }}"
                                                 style="width: {{ min(100, max(0, $stockPercentage)) }}%"></div>
                                         </div>
+
+                                        @if ($slot->current_qty > 0)
+                                            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                                @if ($isExpired)
+                                                    <span class="rounded-full border border-rose-400/20 bg-rose-400/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+                                                        Kedaluwarsa ({{ $meta['expired_qty'] }})
+                                                    </span>
+                                                @elseif ($isNearExpiry)
+                                                    <span class="rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                                                        Mendekati batas
+                                                    </span>
+                                                @else
+                                                    <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                                        Batch aman ({{ $meta['fresh_qty'] }})
+                                                    </span>
+                                                @endif
+
+                                                @if ($meta['earliest_expires_at'])
+                                                    <span class="text-[10px] text-slate-500">
+                                                        Exp: {{ $meta['earliest_expires_at']->formatLocal('d M Y H:i') }} WIB
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        @endif
                                     </div>
                                 </td>
 
                                 <td class="px-5 py-4">
                                     <div class="flex items-center justify-end gap-2">
+                                        <button type="button" @click='openRestock(@json($restockPayload))'
+                                            class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border px-2.5 text-[11px] font-semibold transition {{ $isExpired ? 'border-amber-400/35 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25' : 'border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300 hover:bg-emerald-400/15' }}"
+                                            title="Restok atau segarkan batch masa simpan baru">
+                                            {{ $isExpired ? 'Segarkan' : 'Restok' }}
+                                        </button>
+
                                         <button type="button" @click='openEdit(@json($slot))'
                                             class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-slate-400 transition hover:border-cyan-400/20 hover:bg-cyan-400/[0.06] hover:text-cyan-300"
                                             title="Edit slot">
@@ -262,6 +310,24 @@
                         $stockPercentage = $slot->capacity > 0
                             ? ($slot->current_qty / $slot->capacity) * 100
                             : 0;
+                        $meta = $slotMeta[$slot->id] ?? [
+                            'fresh_qty' => 0,
+                            'expired_qty' => 0,
+                            'shelf_status' => 'empty',
+                            'earliest_expires_at' => null,
+                        ];
+                        $isExpired = $meta['shelf_status'] === 'expired';
+                        $isNearExpiry = $meta['shelf_status'] === 'near_expiry';
+                        $restockPayload = [
+                            'id' => $slot->id,
+                            'slot_code' => $slot->slot_code,
+                            'product_name' => $slot->product->name,
+                            'capacity' => $slot->capacity,
+                            'current_qty' => $slot->current_qty,
+                            'hold_qty' => $slot->hold_qty,
+                            'expired_qty' => $meta['expired_qty'],
+                            'is_expired' => $isExpired,
+                        ];
                     @endphp
 
                     <div class="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-4">
@@ -293,6 +359,11 @@
                             </div>
 
                             <div class="flex shrink-0 items-center gap-2">
+                                <button type="button" @click='openRestock(@json($restockPayload))'
+                                    class="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border px-2 text-[10px] font-semibold transition {{ $isExpired ? 'border-amber-400/35 bg-amber-400/15 text-amber-200' : 'border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300' }}">
+                                    {{ $isExpired ? 'Segarkan' : 'Restok' }}
+                                </button>
+
                                 <button type="button" @click='openEdit(@json($slot))'
                                     class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-slate-400 hover:text-cyan-300">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -324,6 +395,30 @@
                                 <div class="h-full rounded-full {{ $slot->current_qty === 0 ? 'bg-rose-400' : ($stockPercentage <= 30 ? 'bg-amber-400' : 'bg-emerald-400') }}"
                                     style="width: {{ min(100, max(0, $stockPercentage)) }}%"></div>
                             </div>
+
+                            @if ($slot->current_qty > 0)
+                                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                    @if ($isExpired)
+                                        <span class="rounded-full border border-rose-400/20 bg-rose-400/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+                                            Kedaluwarsa ({{ $meta['expired_qty'] }})
+                                        </span>
+                                    @elseif ($isNearExpiry)
+                                        <span class="rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                                            Mendekati batas
+                                        </span>
+                                    @else
+                                        <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                            Batch aman ({{ $meta['fresh_qty'] }})
+                                        </span>
+                                    @endif
+
+                                    @if ($meta['earliest_expires_at'])
+                                        <span class="text-[10px] text-slate-500">
+                                            Exp: {{ $meta['earliest_expires_at']->formatLocal('d M Y H:i') }} WIB
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @empty
@@ -467,6 +562,77 @@
             </div>
         </div>
 
+        {{-- Restok / Segarkan Batch Modal --}}
+        <div x-show="restockOpen" x-transition.opacity
+            class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm"
+            style="display: none;" @keydown.escape.window="restockOpen = false">
+            <div x-show="restockOpen" x-transition.scale @click.outside="restockOpen = false"
+                class="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#0b1220] p-6 shadow-2xl">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-400">Batch Inventory</p>
+                        <h3 class="mt-1 text-lg font-semibold text-white">
+                            Restok / Segarkan Slot <span class="text-cyan-300" x-text="restock.slot_code"></span>
+                        </h3>
+                        <p class="mt-0.5 text-xs text-slate-500" x-text="restock.product_name"></p>
+                    </div>
+                    <button type="button" @click="restockOpen = false"
+                        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
+                        ✕
+                    </button>
+                </div>
+
+                <form :action="restockAction" method="POST" class="mt-5 space-y-4">
+                    @csrf
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-slate-400">Mode Restok</label>
+                        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
+                            <input type="radio" name="mode" value="replace" x-model="restock.mode" class="mt-0.5 accent-cyan-400">
+                            <div>
+                                <p class="text-xs font-semibold text-white">Segarkan / Ganti Stok Baru</p>
+                                <p class="mt-0.5 text-[11px] text-slate-500">Hapus batch lama/kedaluwarsa yang tidak direservasi dan buat batch segar dengan jumlah total baru.</p>
+                            </div>
+                        </label>
+                        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
+                            <input type="radio" name="mode" value="add" x-model="restock.mode" class="mt-0.5 accent-cyan-400">
+                            <div>
+                                <p class="text-xs font-semibold text-white">Tambah Stok</p>
+                                <p class="mt-0.5 text-[11px] text-slate-500">Tambahkan unit baru di atas stok aktif saat ini sebagai batch terpisah.</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-medium text-slate-400" x-text="restock.mode === 'replace' ? 'Jumlah Total Baru' : 'Jumlah Tambahan'"></label>
+                            <input type="number" name="quantity" x-model="restock.quantity" min="1" :max="restock.capacity" required
+                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400/40">
+                            <p class="mt-1 text-[10px] text-slate-600">Kapasitas: <span x-text="restock.capacity"></span></p>
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-medium text-slate-400">Masa Simpan (menit)</label>
+                            <input type="number" name="shelf_life_minutes" x-model="restock.shelf_life_minutes" min="1" max="525600"
+                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400/40">
+                            <p class="mt-1 text-[10px] text-slate-600">1440 menit = 24 jam</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" @click="restockOpen = false"
+                            class="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05]">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="flex-1 cursor-pointer rounded-xl bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+                            Simpan Batch
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         {{-- Delete Confirmation --}}
         <div x-show="deleteOpen" x-transition.opacity
             class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm"
@@ -517,6 +683,7 @@
             Alpine.data('slotManager', () => ({
                 drawerOpen: false,
                 deleteOpen: false,
+                restockOpen: false,
 
                 drawerTitle: 'Add Slot',
                 submitLabel: 'Save Slot',
@@ -526,6 +693,16 @@
 
                 deleteAction: '',
                 deleteSlotCode: '',
+
+                restockAction: '',
+                restock: {
+                    slot_code: '',
+                    product_name: '',
+                    capacity: 1,
+                    mode: 'replace',
+                    quantity: 1,
+                    shelf_life_minutes: {{ (int) $defaultShelfLifeMinutes }},
+                },
 
                 form: {
                     machine_id: '',
@@ -573,6 +750,25 @@
                     this.deleteSlotCode = slot.slot_code;
                     this.deleteAction = `/stock-slots/${slot.id}`;
                     this.deleteOpen = true;
+                },
+
+                openRestock(slot) {
+                    this.restockAction = `/stock-slots/${slot.id}/restock`;
+                    const hasExpired = Boolean(slot.is_expired || Number(slot.expired_qty) > 0);
+                    const defaultQty = hasExpired
+                        ? Math.max(1, Number(slot.current_qty) || 1)
+                        : Math.max(1, Math.min(Number(slot.capacity) - Number(slot.current_qty), 1) || 1);
+
+                    this.restock = {
+                        slot_code: slot.slot_code,
+                        product_name: slot.product_name,
+                        capacity: Number(slot.capacity) || 1,
+                        mode: hasExpired ? 'replace' : 'add',
+                        quantity: defaultQty,
+                        shelf_life_minutes: {{ (int) $defaultShelfLifeMinutes }},
+                    };
+
+                    this.restockOpen = true;
                 },
 
                 closeDrawer() {

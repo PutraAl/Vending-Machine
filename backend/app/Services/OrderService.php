@@ -24,6 +24,11 @@ class OrderService
             ]);
         }
 
+        $precheckMachine = Machine::find($machineId);
+        if ($precheckMachine) {
+            $this->machinePresenceService->syncMachine($precheckMachine);
+        }
+
         return DB::transaction(function () use (
             $machineId,
             $items
@@ -41,6 +46,8 @@ class OrderService
                     ],
                 ]);
             }
+
+            $this->machinePresenceService->syncMachine($machine);
 
             if ($machine->status !== 'ONLINE') {
                 throw ValidationException::withMessages([
@@ -159,6 +166,15 @@ class OrderService
         string $orderCode,
         string $paymentReference
     ): Order {
+        $precheckOrder = Order::query()
+            ->with('machine')
+            ->where('order_code', $orderCode)
+            ->first();
+
+        if ($precheckOrder?->machine) {
+            $this->machinePresenceService->syncMachine($precheckOrder->machine);
+        }
+
         return DB::transaction(function () use (
             $orderCode,
             $paymentReference
@@ -185,6 +201,7 @@ class OrderService
             }
 
             $machine = $order->machine;
+            $this->machinePresenceService->syncMachine($machine);
 
             if ($machine->status !== 'ONLINE') {
                 throw ValidationException::withMessages([
@@ -266,6 +283,7 @@ class OrderService
         });
     }
     public function __construct(
-        private readonly BatchInventoryService $batchInventoryService
+        private readonly BatchInventoryService $batchInventoryService,
+        private readonly MachinePresenceService $machinePresenceService
     ) {}
 }

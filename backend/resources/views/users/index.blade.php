@@ -129,7 +129,7 @@
                                 </td>
 
                                 <td class="px-6 py-4 text-slate-500">
-                                    {{ $user->created_at?->format('d M Y') ?? '—' }}
+                                    {{ $user->created_at?->formatLocal('d M Y') ?? '—' }}
                                 </td>
 
                                 <td class="px-6 py-4">

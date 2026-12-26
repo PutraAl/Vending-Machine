@@ -29,9 +29,13 @@ class TelemetryController extends Controller
 
         $totalRecords = Telemetry::count();
 
+        $displayTz = (string) config('app.display_timezone', 'Asia/Jakarta');
+        $todayStartUtc = now($displayTz)->startOfDay()->utc();
+        $todayEndUtc = now($displayTz)->endOfDay()->utc();
+
         $temperatureRecordsToday = Telemetry::query()
             ->whereNotNull('temperature')
-            ->whereDate('created_at', today())
+            ->whereBetween('created_at', [$todayStartUtc, $todayEndUtc])
             ->count();
 
         $latestTemperature = Telemetry::query()
@@ -39,12 +43,14 @@ class TelemetryController extends Controller
             ->latest('created_at')
             ->first();
 
+        $temperatureStaleSeconds = max(5, (int) config('vending.temperature_stale_seconds', 30));
+
         $machinesReporting = Machine::query()
-            ->whereHas('telemetries', function (Builder $query) {
+            ->whereHas('telemetries', function (Builder $query) use ($temperatureStaleSeconds) {
                 $query->where(
                     'created_at',
                     '>=',
-                    now()->subSeconds(15)
+                    now()->subSeconds($temperatureStaleSeconds)
                 );
             })
             ->count();
@@ -83,6 +89,7 @@ class TelemetryController extends Controller
             'temperatureRecordsToday',
             'latestTemperature',
             'machinesReporting',
+            'temperatureStaleSeconds',
             'telemetries',
             'search',
             'machineId',

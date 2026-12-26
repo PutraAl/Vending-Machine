@@ -130,7 +130,7 @@
                                     #{{ $dispense->id }}
                                 </p>
                                 <p class="mt-1 text-xs text-slate-500">
-                                    {{ $dispense->created_at?->format('d M Y H:i') ?? '—' }}
+                                    {{ $dispense->created_at ? $dispense->created_at->formatLocal('d M Y H:i') . ' WIB' : '—' }}
                                 </p>
                             </td>
 
@@ -168,11 +168,11 @@
                             </td>
 
                             <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                {{ $dispense->started_at?->format('d M Y H:i:s') ?? '—' }}
+                                {{ $dispense->started_at ? $dispense->started_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
                             </td>
 
                             <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                {{ $dispense->completed_at?->format('d M Y H:i:s') ?? '—' }}
+                                {{ $dispense->completed_at ? $dispense->completed_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
                             </td>
                         </tr>
                     @empty

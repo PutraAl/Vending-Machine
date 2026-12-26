@@ -81,6 +81,10 @@
                         </th>
 
                         <th class="px-6 py-4">
+                            Device Identity
+                        </th>
+
+                        <th class="px-6 py-4">
                             Location
                         </th>
 
@@ -160,6 +164,51 @@
                             </td>
 
 
+                            {{-- Device Identity --}}
+                            <td class="px-6 py-4">
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex rounded-lg border border-cyan-400/15 bg-cyan-400/[0.06] px-2 py-1 font-mono text-[11px] font-medium text-cyan-200">
+                                            {{ $machine->device_uid }}
+                                        </span>
+                                        <span class="text-[11px] text-slate-600">
+                                            #{{ $machine->id }}
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            @click='copyText(@json($machine->device_uid), "uid-{{ $machine->id }}")'
+                                            class="cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium transition"
+                                            :class='copiedKey === "uid-{{ $machine->id }}" ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.08] hover:text-white"'
+                                            title="Salin Device UID unik mesin ini (mis. DEV-01M...)"
+                                            x-text='copiedKey === "uid-{{ $machine->id }}" ? "✓ UID Disalin" : "Copy UID"'
+                                        >
+                                            Copy UID
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click='copyEnv(@json($machine->device_uid), {{ (int) $machine->id }}, "env-{{ $machine->id }}")'
+                                            class="cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium transition"
+                                            :class='copiedKey === "env-{{ $machine->id }}" ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.08] hover:text-white"'
+                                            title="Salin konfigurasi MQTT_DEVICE_UID & MQTT_MACHINE_ID untuk file simulator/.env"
+                                            x-text='copiedKey === "env-{{ $machine->id }}" ? "✓ .env Disalin" : "Copy .env"'
+                                        >
+                                            Copy .env
+                                        </button>
+                                        <a
+                                            href="{{ route('customer.order.index', ['machine' => $machine->machine_code]) }}"
+                                            target="_blank"
+                                            class="rounded-md border border-cyan-400/20 bg-cyan-400/[0.06] px-2 py-1 text-[10px] font-medium text-cyan-300 transition hover:bg-cyan-400/[0.12]"
+                                            title="Buka halaman order customer untuk mesin ini"
+                                        >
+                                            Link Order
+                                        </a>
+                                    </div>
+                                </div>
+                            </td>
+
+
                             {{-- Location --}}
                             <td class="px-6 py-4 text-slate-400">
                                 {{ $machine->location ?: '—' }}
@@ -169,17 +218,29 @@
                             {{-- Status --}}
                             <td class="px-6 py-4">
 
-                                <span
-                                    class="inline-flex items-center gap-1.5 rounded-full
-                                           px-2.5 py-1 text-[11px] font-semibold uppercase
-                                           tracking-[0.08em] ring-1 {{ $statusClass }}"
-                                >
+                                <div class="space-y-1.5">
+                                    <span
+                                        class="inline-flex items-center gap-1.5 rounded-full
+                                               px-2.5 py-1 text-[11px] font-semibold uppercase
+                                               tracking-[0.08em] ring-1 {{ $statusClass }}"
+                                    >
 
-                                    <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                                        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
 
-                                    {{ $status }}
+                                        {{ $status }}
 
-                                </span>
+                                    </span>
+
+                                    <div class="text-[11px] text-slate-600">
+                                        @if ($machine->last_seen_at)
+                                            <span title="{{ $machine->last_seen_at->formatLocal('d M Y H:i:s') }} WIB">
+                                                Terakhir aktif {{ $machine->last_seen_at->diffForHumans() }} ({{ $machine->last_seen_at->formatLocal('H:i:s') }} WIB)
+                                            </span>
+                                        @else
+                                            Belum ada sinyal MQTT
+                                        @endif
+                                    </div>
+                                </div>
 
                             </td>
 
@@ -237,7 +298,7 @@
 
                         <tr>
 
-                            <td colspan="6" class="px-6 py-16 text-center">
+                            <td colspan="7" class="px-6 py-16 text-center">
 
                                 <div class="text-sm font-medium text-slate-400">
                                     Belum ada machine.
@@ -354,6 +415,38 @@
                             placeholder="VM-001"
                         >
 
+                        <p class="mt-1.5 text-[11px] text-slate-600">
+                            Kode unik yang mudah dibaca admin/customer. Default disarankan otomatis, tetap bisa diubah.
+                        </p>
+
+                    </div>
+
+
+                    {{-- Device UID (Read-only on Edit / Info on Create) --}}
+                    <div x-show="formMethod === 'PUT'" class="rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04] p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-medium uppercase tracking-[0.12em] text-cyan-300">
+                                Device UID (Permanen)
+                            </span>
+                            <button
+                                type="button"
+                                @click="copyText(form.device_uid, 'drawer-uid')"
+                                class="cursor-pointer rounded-md border px-2.5 py-1 text-[10px] font-semibold transition"
+                                :class="copiedKey === 'drawer-uid' ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200' : 'border-cyan-400/25 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20'"
+                                title="Salin Device UID unik mesin ini"
+                                x-text="copiedKey === 'drawer-uid' ? '✓ Disalin' : 'Copy UID'"
+                            >
+                                Copy UID
+                            </button>
+                        </div>
+                        <p class="mt-2 break-all font-mono text-xs text-white" x-text="form.device_uid || '—'"></p>
+                        <p class="mt-1.5 text-[11px] text-slate-500">
+                            Gunakan sebagai <span class="font-mono text-slate-300">MQTT_DEVICE_UID</span> di simulator/perangkat IoT. ID DB internal: <span class="font-mono text-slate-300" x-text="'#' + (form.id || '-')"></span>.
+                        </p>
+                    </div>
+
+                    <div x-show="formMethod === 'POST'" class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 text-[11px] leading-relaxed text-slate-500">
+                        <span class="font-medium text-slate-300">Device UID</span> (<span class="font-mono">DEV-...</span>) akan dibuat otomatis dan unik saat mesin disimpan untuk digunakan oleh perangkat IoT/MQTT.
                     </div>
 
 
@@ -400,25 +493,25 @@
                     </div>
 
 
-                    {{-- Status --}}
-                    <div>
-
-                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
-                            Status
-                        </label>
-
-                        <select
-                            name="status"
-                            x-model="form.status"
-                            required
-                            class="w-full rounded-xl border border-white/[0.08] bg-[#0e1520]
-                                   px-4 py-3 text-sm text-white outline-none
-                                   focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
-                        >
-                            <option value="ONLINE">ONLINE</option>
-                            <option value="OFFLINE">OFFLINE</option>
-                        </select>
-
+                    {{-- Status (Otomatis dari MQTT / Heartbeat) --}}
+                    <div class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                                Status Koneksi
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ring-1"
+                                :class="form.status === 'ONLINE'
+                                    ? 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/15'
+                                    : 'bg-rose-400/10 text-rose-300 ring-rose-400/15'"
+                            >
+                                <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                                <span x-text="form.status || 'OFFLINE'"></span>
+                            </span>
+                        </div>
+                        <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+                            Status diatur otomatis oleh sinyal MQTT dari mesin/simulator. Mesin otomatis berubah ke <span class="font-semibold text-slate-300">OFFLINE</span> jika tidak mengirim pesan selama {{ $offlineTimeoutSeconds }} detik.
+                        </p>
                     </div>
 
 
@@ -575,13 +668,70 @@ document.addEventListener('alpine:init', () => {
 
         deleteAction: '',
         deleteMachineCode: '',
+        copiedKey: null,
 
         form: {
+            id: null,
+            device_uid: '',
             machine_code: '',
             name: '',
             location: '',
             status: 'OFFLINE',
             temperature_threshold: '',
+        },
+
+        copyEnv(uid, id, key) {
+            const snippet = `MQTT_DEVICE_UID=${uid}\nMQTT_MACHINE_ID=${id}`;
+            this.copyText(snippet, key);
+        },
+
+        async copyText(text, key) {
+            if (!text) return;
+
+            let copied = false;
+
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                } catch (_) {
+                    copied = false;
+                }
+            }
+
+            if (!copied) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.top = '-9999px';
+                textarea.style.left = '-9999px';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                textarea.setSelectionRange(0, textarea.value.length);
+
+                try {
+                    copied = document.execCommand('copy');
+                } catch (_) {
+                    copied = false;
+                } finally {
+                    document.body.removeChild(textarea);
+                }
+            }
+
+            if (!copied) {
+                window.prompt('Salin teks berikut (Ctrl+C):', text);
+                return;
+            }
+
+            this.copiedKey = key;
+            setTimeout(() => {
+                if (this.copiedKey === key) {
+                    this.copiedKey = null;
+                }
+            }, 2000);
         },
 
         openCreate() {
@@ -593,7 +743,9 @@ document.addEventListener('alpine:init', () => {
             this.formMethod = 'POST';
 
             this.form = {
-                machine_code: '',
+                id: null,
+                device_uid: '',
+                machine_code: @json($nextMachineCode),
                 name: '',
                 location: '',
                 status: 'OFFLINE',
@@ -612,6 +764,8 @@ document.addEventListener('alpine:init', () => {
             this.formMethod = 'PUT';
 
             this.form = {
+                id: machine.id ?? null,
+                device_uid: machine.device_uid ?? '',
                 machine_code: machine.machine_code ?? '',
                 name: machine.name ?? '',
                 location: machine.location ?? '',

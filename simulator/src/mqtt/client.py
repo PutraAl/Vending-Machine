@@ -236,6 +236,21 @@ class MQTTClient:
         )
 
     # ==========================================
+    # LAST WILL & TESTAMENT (LWT)
+    # ==========================================
+
+    def set_will(self, topic, message, qos=1, retain=False):
+        if qos not in (0, 1, 2):
+            raise ValueError("Invalid LWT QoS.")
+
+        self.client.will_set(
+            topic,
+            payload=message,
+            qos=qos,
+            retain=retain,
+        )
+
+    # ==========================================
     # CONNECT
     # ==========================================
 

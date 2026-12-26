@@ -17,8 +17,18 @@
                     <span class="text-slate-400">Dashboard</span>
                 </div>
 
+                @php
+                    $localHour = now()->toLocal()->hour;
+                    $greeting = match (true) {
+                        $localHour >= 4 && $localHour < 11 => 'Selamat pagi',
+                        $localHour >= 11 && $localHour < 15 => 'Selamat siang',
+                        $localHour >= 15 && $localHour < 18 => 'Selamat sore',
+                        default => 'Selamat malam',
+                    };
+                @endphp
+
                 <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                    Good morning, {{ auth()->user()->name }}.
+                    {{ $greeting }}, {{ auth()->user()->name }}.
                 </h2>
 
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
@@ -99,7 +109,7 @@
                     </p>
 
                     <p class="mt-2 text-[11px] text-slate-600">
-                        Registered machines
+                        {{ $onlineMachines }} online · {{ $offlineMachines }} offline
                     </p>
 
                 </div>
@@ -218,7 +228,7 @@
 
                 </div>
 
-                <a href="#" class="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                <a href="{{ route('machines.index') }}" class="text-xs font-medium text-cyan-300 hover:text-cyan-200">
                     View all
                 </a>
 
@@ -231,6 +241,34 @@
                     @forelse ($machines as $machine)
                         @php
                             $telemetry = $machine->latestTelemetry;
+                            $temperatureTelemetry = $machine->latestTemperatureTelemetry;
+
+                            $isOnline = strtoupper($machine->status ?? 'OFFLINE') === 'ONLINE';
+                            $telemetryState = strtoupper($telemetry?->state ?? 'UNKNOWN');
+
+                            $stateIsFresh = $telemetry?->created_at !== null
+                                && $telemetry->created_at->gte(now()->subSeconds($temperatureStaleSeconds));
+
+                            $temperatureIsFresh = $temperatureTelemetry?->created_at !== null
+                                && $temperatureTelemetry->created_at->gte(now()->subSeconds($temperatureStaleSeconds));
+
+                            $status = match (true) {
+                                !$isOnline => 'OFFLINE',
+                                $telemetryState === 'ERROR' && $stateIsFresh => 'ERROR',
+                                default => 'ONLINE',
+                            };
+
+                            $statusClass = match ($status) {
+                                'ONLINE' => 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20',
+                                'ERROR' => 'bg-amber-400/10 text-amber-300 ring-amber-400/20',
+                                default => 'bg-rose-400/10 text-rose-300 ring-rose-400/20',
+                            };
+
+                            $temperature = $temperatureTelemetry?->temperature;
+
+                            $isOverTemperature = $temperature !== null
+                                && $machine->temperature_threshold !== null
+                                && (float) $temperature > (float) $machine->temperature_threshold;
                         @endphp
 
                         <div class="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
@@ -262,41 +300,9 @@
 
                                 {{-- Status --}}
                                 <div>
-                                    @php
-                                        $telemetry = $machine->latestTelemetry;
-                                        $temperatureTelemetry = $machine->latestTemperatureTelemetry;
-
-                                        $telemetryState = strtoupper($telemetry?->state ?? 'UNKNOWN');
-
-                                        $stateIsFresh = $telemetry?->created_at !== null
-                                            && $telemetry->created_at->gte(now()->subSeconds(15));
-
-                                        $temperatureIsFresh = $temperatureTelemetry?->created_at !== null
-                                            && $temperatureTelemetry->created_at->gte(now()->subSeconds(15));
-
-                                        $status = match (true) {
-                                            $telemetryState === 'ERROR' && $stateIsFresh => 'ERROR',
-                                            !$temperatureTelemetry => 'NO TEMP DATA',
-                                            !$temperatureIsFresh => 'STALE',
-                                            default => 'ONLINE',
-                                        };
-
-                                        $statusClass = match ($status) {
-                                            'ONLINE' => 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20',
-                                            'ERROR' => 'bg-rose-400/10 text-rose-300 ring-rose-400/20',
-                                            'STALE' => 'bg-amber-400/10 text-amber-300 ring-amber-400/20',
-                                            default => 'bg-slate-400/10 text-slate-300 ring-slate-400/20',
-                                        };
-
-                                        $temperature = $temperatureTelemetry?->temperature;
-
-                                        $isOverTemperature = $temperature !== null
-                                            && $machine->temperature_threshold !== null
-                                            && (float) $temperature > (float) $machine->temperature_threshold;
-                                    @endphp
-
                                     <span
-                                        class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] ring-1 {{ $statusClass }}">
+                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] ring-1 {{ $statusClass }}">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-current {{ $status === 'ONLINE' ? 'status-pulse' : '' }}"></span>
                                         {{ $status }}
                                     </span>
                                 </div>
@@ -312,7 +318,7 @@
                                     </div>
 
                                     <div class="mt-1 text-sm font-semibold text-white">
-                                        {{ $telemetry?->state ?? 'UNKNOWN' }}
+                                        {{ $isOnline ? ($telemetry?->state ?? 'IDLE') : 'OFFLINE' }}
                                     </div>
                                 </div>
 
@@ -321,27 +327,35 @@
                                         Temperature
                                     </div>
 
-                                   <div class="mt-1 text-sm font-semibold {{ $isOverTemperature ? 'text-rose-300' : 'text-white' }}">
-    {{ $temperature !== null
-        ? number_format((float) $temperature, 1) . ' °C'
-        : '-- °C' }}
-</div>
+                                    <div class="mt-1 text-sm font-semibold {{ $isOverTemperature ? 'text-rose-300' : 'text-white' }}">
+                                        {{ $temperature !== null
+                                            ? number_format((float) $temperature, 1) . ' °C'
+                                            : '-- °C' }}
+                                    </div>
 
-@if ($isOverTemperature)
-    <p class="mt-1 text-[10px] text-rose-300">
-        Melebihi batas {{ number_format((float) $machine->temperature_threshold, 1) }} °C
-    </p>
-@endif
+                                    @if ($isOverTemperature)
+                                        <p class="mt-1 text-[10px] text-rose-300">
+                                            Melebihi batas {{ number_format((float) $machine->temperature_threshold, 1) }} °C
+                                        </p>
+                                    @elseif ($isOnline && !$temperatureIsFresh)
+                                        <p class="mt-1 text-[10px] text-amber-300">
+                                            {{ $temperatureTelemetry ? 'Suhu belum segar' : 'Belum ada suhu' }}
+                                        </p>
+                                    @endif
                                 </div>
 
                                 <div>
                                     <div class="text-[10px] uppercase tracking-[0.14em] text-slate-600">
-                                        Last Telemetry
+                                        Last Seen
                                     </div>
 
-                                  <div class="mt-1 text-sm font-semibold text-white">
-    {{ $temperatureTelemetry?->created_at?->format('H:i:s') ?? '—' }}
-</div>
+                                    <div class="mt-1 text-sm font-semibold text-white">
+                                        {{ $machine->last_seen_at ? $machine->last_seen_at->formatLocal('H:i:s') . ' WIB' : '—' }}
+                                    </div>
+
+                                    <p class="mt-1 text-[10px] text-slate-600">
+                                        {{ $machine->last_seen_at?->diffForHumans() ?? 'Belum ada sinyal MQTT' }}
+                                    </p>
                                 </div>
 
                             </div>
@@ -554,7 +568,7 @@
                         </div>
 
                         <span class="shrink-0 text-[10px] text-slate-600"
-                            title="{{ $activity['occurred_at']?->format('d M Y H:i:s') ?? 'Waktu tidak tersedia' }}">
+                            title="{{ $activity['occurred_at'] ? $activity['occurred_at']->formatLocal('d M Y H:i:s') . ' WIB' : 'Waktu tidak tersedia' }}">
                             {{ $activity['occurred_at']?->diffForHumans() ?? '—' }}
                         </span>
                     </div>

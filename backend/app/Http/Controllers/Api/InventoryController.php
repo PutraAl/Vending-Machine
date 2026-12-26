@@ -4,13 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\MachineSlot;
+use App\Services\MachinePresenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class InventoryController extends Controller
 {
+    public function __construct(
+        private readonly MachinePresenceService $machinePresenceService
+    ) {
+    }
+
     public function index(Request $request): JsonResponse
     {
+        $this->machinePresenceService->syncStaleMachines();
+
         $slots = MachineSlot::query()
             ->with([
                 'machine',

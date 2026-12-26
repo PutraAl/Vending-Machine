@@ -50,10 +50,12 @@ class DispenseService
                 ]);
             }
 
-            // Reject telemetry older than 15 seconds.
+            // Reject stale temperature telemetry based on configured threshold.
+            $staleSeconds = max(5, (int) config('vending.temperature_stale_seconds', 30));
+
             if (
                 $temperatureTelemetry->created_at
-                ->lt(now()->subSeconds(15))
+                ->lt(now()->subSeconds($staleSeconds))
             ) {
                 throw ValidationException::withMessages([
                     'temperature' => [
@@ -154,7 +156,8 @@ class DispenseService
                 $dispense->id,
                 (int) $dispense->machine_id,
                 $dispense->slot->slot_code,
-                $dispense->order->items->first()->quantity
+                $dispense->order->items->first()->quantity,
+                $dispense->machine?->device_uid
             );
         } catch (\Throwable $exception) {
             try {
@@ -235,9 +238,6 @@ class DispenseService
                 'current_qty',
                 $item->quantity
             );
-            $this->batchInventoryService->consumeForOrderItem(
-                $item
-            );
 
             /*
              * Reservation is consumed here.
@@ -246,6 +246,7 @@ class DispenseService
                 'hold_qty',
                 $item->quantity
             );
+
             $this->batchInventoryService->consumeForOrderItem(
                 $item
             );
@@ -330,9 +331,6 @@ class DispenseService
                         $slot->decrement(
                             'hold_qty',
                             $releaseQty
-                        );
-                        $this->batchInventoryService->consumeForOrderItem(
-                            $item
                         );
                     }
                 }
