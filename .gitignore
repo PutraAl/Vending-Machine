@@ -57,7 +57,7 @@ Thumbs.db
 # ==================================================
 /backend/vendor/
 /backend/node_modules/
-/backend/public/build/
+# /backend/public/build/ is tracked for Vercel static deployment (vercel.json does not run Vite).
 /backend/public/hot
 /backend/public/storage
 
