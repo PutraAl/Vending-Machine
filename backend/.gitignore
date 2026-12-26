@@ -13,7 +13,7 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
+# /public/build is tracked for Vercel static deployment (vercel.json does not run Vite).
 /public/hot
 /public/storage
 /storage/*.key
