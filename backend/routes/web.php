@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CategoryController;
+use App\Http\Controllers\Web\CustomerOrderController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DispensingController;
 use App\Http\Controllers\Web\MachineController;
 use App\Http\Controllers\Web\MachineErrorController;
+use App\Http\Controllers\Web\MachineReportController;
 use App\Http\Controllers\Web\MachineSlotController;
 use App\Http\Controllers\Web\OrderController;
 use App\Http\Controllers\Web\ProductController;
@@ -20,6 +22,22 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+});
+
+// ========== PUBLIC CUSTOMER ORDER PAGE ==========
+Route::prefix('order')->name('customer.order.')->group(function (): void {
+    Route::get('/', [CustomerOrderController::class, 'index'])
+        ->name('index');
+    Route::get('/catalog', [CustomerOrderController::class, 'catalog'])
+        ->name('catalog');
+    Route::post('/', [CustomerOrderController::class, 'store'])
+        ->name('store');
+    Route::post('/{orderCode}/pay-simulate', [CustomerOrderController::class, 'simulatePayment'])
+        ->name('pay-simulate');
+    Route::post('/{orderCode}/dispense', [CustomerOrderController::class, 'startDispense'])
+        ->name('dispense');
+    Route::get('/{orderCode}/status', [CustomerOrderController::class, 'status'])
+        ->name('status');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -66,9 +84,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/stock-slots/machines/{machine}', [MachineSlotController::class, 'storeForMachine'])
             ->name('stock-slots.machine.store');
 
-        // Edit dan hapus slot yang sudah ada
+        // Edit, restok, dan hapus slot yang sudah ada
         Route::put('/stock-slots/{slot}', [MachineSlotController::class, 'update'])
             ->name('stock-slots.update');
+        Route::post('/stock-slots/{slot}/restock', [MachineSlotController::class, 'restock'])
+            ->name('stock-slots.restock');
         Route::delete('/stock-slots/{slot}', [MachineSlotController::class, 'destroy'])
             ->name('stock-slots.destroy');
     });
@@ -103,6 +123,10 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,operator,technician')->group(function (): void {
         Route::get('/dispensing', [DispensingController::class, 'index'])
             ->name('dispensing.index');
+
+        // Laporan per mesin: alert, restok, masa simpan
+        Route::get('/machine-reports', [MachineReportController::class, 'index'])
+            ->name('machine-reports.index');
     });
 
     // ========== ADMIN + OWNER: penjualan & keuangan ==========

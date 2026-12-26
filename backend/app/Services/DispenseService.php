@@ -11,7 +11,8 @@ use Illuminate\Validation\ValidationException;
 class DispenseService
 {
     public function __construct(
-        private readonly MqttService $mqttService
+        private readonly MqttService $mqttService,
+        private readonly BatchInventoryService $batchInventoryService
     ) {}
 
     public function startDispense(Order $order): Dispense
@@ -29,7 +30,7 @@ class DispenseService
                     ],
                 ]);
             }
-          
+
 
             // Get the latest temperature telemetry for this machine.
             $temperatureTelemetry = $lockedOrder->machine
@@ -49,10 +50,12 @@ class DispenseService
                 ]);
             }
 
-            // Reject telemetry older than 15 seconds.
+            // Reject stale temperature telemetry based on configured threshold.
+            $staleSeconds = max(5, (int) config('vending.temperature_stale_seconds', 30));
+
             if (
                 $temperatureTelemetry->created_at
-                ->lt(now()->subSeconds(15))
+                ->lt(now()->subSeconds($staleSeconds))
             ) {
                 throw ValidationException::withMessages([
                     'temperature' => [
@@ -124,6 +127,10 @@ class DispenseService
                     ],
                 ]);
             }
+            $this->batchInventoryService->reserveForOrderItem(
+                $item,
+                $slot
+            );
 
             $dispense = Dispense::create([
                 'order_id' => $lockedOrder->id,
@@ -149,7 +156,8 @@ class DispenseService
                 $dispense->id,
                 (int) $dispense->machine_id,
                 $dispense->slot->slot_code,
-                $dispense->order->items->first()->quantity
+                $dispense->order->items->first()->quantity,
+                $dispense->machine?->device_uid
             );
         } catch (\Throwable $exception) {
             try {
@@ -218,6 +226,10 @@ class DispenseService
                     ],
                 ]);
             }
+            $this->batchInventoryService->reserveForOrderItem(
+                $item,
+                $slot
+            );
 
             /*
              * Physical stock leaves the machine here.
@@ -233,6 +245,10 @@ class DispenseService
             $slot->decrement(
                 'hold_qty',
                 $item->quantity
+            );
+
+            $this->batchInventoryService->consumeForOrderItem(
+                $item
             );
 
             $lockedDispense->update([
@@ -306,6 +322,9 @@ class DispenseService
                     $releaseQty = min(
                         $slot->hold_qty,
                         $item->quantity
+                    );
+                    $this->batchInventoryService->releaseForOrderItem(
+                        $item
                     );
 
                     if ($releaseQty > 0) {

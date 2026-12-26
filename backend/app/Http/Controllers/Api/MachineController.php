@@ -6,13 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreMachineRequest;
 use App\Http\Requests\UpdateMachineRequest;
 use App\Models\Machine;
+use App\Services\MachinePresenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MachineController extends Controller
 {
+    public function __construct(
+        private readonly MachinePresenceService $machinePresenceService
+    ) {
+    }
+
     public function index(Request $request): JsonResponse
     {
+        $this->machinePresenceService->syncStaleMachines();
+
         $machines = Machine::query()
             ->when(
                 $request->filled('search'),
@@ -28,6 +36,11 @@ class MachineController extends Controller
                             )
                             ->orWhere(
                                 'name',
+                                'ILIKE',
+                                '%' . $search . '%'
+                            )
+                            ->orWhere(
+                                'device_uid',
                                 'ILIKE',
                                 '%' . $search . '%'
                             );
@@ -71,6 +84,7 @@ class MachineController extends Controller
 
     public function show(Machine $machine): JsonResponse
     {
+        $this->machinePresenceService->syncMachine($machine);
         $machine->loadCount('slots');
 
         return response()->json([

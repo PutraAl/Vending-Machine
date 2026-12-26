@@ -7,20 +7,98 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Dispense;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Machine extends Model
 {
     protected $fillable = [
         'machine_code',
+        'device_uid',
         'name',
         'location',
         'status',
+        'last_seen_at',
         'temperature_threshold',
     ];
 
     protected $casts = [
+        'last_seen_at' => 'datetime',
         'temperature_threshold' => 'decimal:2',
     ];
+
+    public static function generateDeviceUid(): string
+    {
+        return 'DEV-' . strtoupper((string) Str::ulid());
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Machine $machine): void {
+            if (empty($machine->device_uid)) {
+                $machine->device_uid = self::generateDeviceUid();
+            }
+        });
+    }
+
+    public static function hasValidMqttIdentity(array $payload): bool
+    {
+        $rawDeviceUid = $payload['device_uid'] ?? null;
+
+        if (is_string($rawDeviceUid) && trim($rawDeviceUid) !== '') {
+            return true;
+        }
+
+        $machineId = filter_var(
+            $payload['machine_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        return $machineId !== false && $machineId >= 1;
+    }
+
+    public static function resolveFromMqttPayload(array $payload): ?self
+    {
+        if (
+            array_key_exists('device_uid', $payload)
+            && $payload['device_uid'] !== null
+            && (! is_string($payload['device_uid']) || trim($payload['device_uid']) !== '')
+        ) {
+            if (! is_string($payload['device_uid'])) {
+                return null;
+            }
+
+            $deviceUid = trim($payload['device_uid']);
+
+            $machine = self::query()
+                ->where('device_uid', $deviceUid)
+                ->first();
+
+            if (! $machine) {
+                return null;
+            }
+
+            if (array_key_exists('machine_id', $payload) && $payload['machine_id'] !== null) {
+                $machineId = filter_var($payload['machine_id'], FILTER_VALIDATE_INT);
+
+                if ($machineId === false || (int) $machineId !== (int) $machine->id) {
+                    return null;
+                }
+            }
+
+            return $machine;
+        }
+
+        $machineId = filter_var(
+            $payload['machine_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if ($machineId === false || $machineId < 1) {
+            return null;
+        }
+
+        return self::find((int) $machineId);
+    }
 
     public function slots(): HasMany
     {
@@ -74,6 +152,13 @@ class Machine extends Model
                 'id' => 'max',
             ],
             fn(Builder $query) => $query->whereNotNull('temperature')
+        );
+    }
+    public function slotBatches(): HasMany
+    {
+        return $this->hasMany(
+            MachineSlotBatch::class,
+            'machine_id'
         );
     }
 }

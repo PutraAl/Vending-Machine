@@ -6,9 +6,33 @@ class MQTTPublisher:
     def __init__(self, mqtt_client):
         self.mqtt = mqtt_client
 
-        self.machine_id = int(
-            os.getenv("MQTT_MACHINE_ID", "1")
-        )
+        raw_device_uid = os.getenv("MQTT_DEVICE_UID", "").strip()
+        self.device_uid = raw_device_uid or None
+
+        raw_machine_id = os.getenv("MQTT_MACHINE_ID", "").strip()
+        if raw_machine_id:
+            self.machine_id = int(raw_machine_id)
+        elif self.device_uid:
+            self.machine_id = None
+        else:
+            self.machine_id = 1
+
+    def _identity_payload(self):
+        payload = {}
+
+        if self.device_uid:
+            payload["device_uid"] = self.device_uid
+
+        if self.machine_id is not None:
+            payload["machine_id"] = self.machine_id
+
+        return payload
+
+    def build_offline_will_payload(self):
+        return json.dumps({
+            **self._identity_payload(),
+            "state": "OFFLINE",
+        })
 
     def publish_status(
         self,
@@ -19,7 +43,7 @@ class MQTTPublisher:
         topic = "vending/machine/status"
 
         payload = {
-            "machine_id": self.machine_id,
+            **self._identity_payload(),
             "state": state,
         }
 
@@ -41,7 +65,7 @@ class MQTTPublisher:
         topic = "vending/machine/temperature"
 
         payload = {
-            "machine_id": self.machine_id,
+            **self._identity_payload(),
             "temperature": temperature,
         }
 
@@ -62,7 +86,7 @@ class MQTTPublisher:
         topic = "vending/machine/inventory"
 
         payload = {
-            "machine_id": self.machine_id,
+            **self._identity_payload(),
             "slot": slot,
             "product": product,
             "current_qty": current_qty,
@@ -85,7 +109,7 @@ class MQTTPublisher:
         topic = "vending/machine/error"
 
         payload = {
-            "machine_id": self.machine_id,
+            **self._identity_payload(),
             "error": error,
         }
 

@@ -9,18 +9,30 @@ use App\Models\MachineError;
 use App\Models\MachineSlot;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\MachinePresenceService;
 use Illuminate\Support\Facades\Cache;
 
 
 class DashboardController extends Controller
 {
+    public function __construct(
+        private readonly MachinePresenceService $machinePresenceService
+    ) {
+    }
+
     public function index()
     {
+        $this->machinePresenceService->syncStaleMachines();
+
         $totalProducts = Product::count();
 
         $totalMachines = Machine::count();
 
-        $ordersToday = Order::whereDate('created_at', today())->count();
+        $displayTz = (string) config('app.display_timezone', 'Asia/Jakarta');
+        $todayStartUtc = now($displayTz)->startOfDay()->utc();
+        $todayEndUtc = now($displayTz)->endOfDay()->utc();
+
+        $ordersToday = Order::whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->count();
 
         $activeDispensing = Dispense::where(
             'status',
@@ -31,6 +43,10 @@ class DashboardController extends Controller
             'latestTelemetry',
             'latestTemperatureTelemetry',
         ])->orderBy('machine_code')->get();
+
+        $onlineMachines = $machines->where('status', 'ONLINE')->count();
+        $offlineMachines = $machines->count() - $onlineMachines;
+        $temperatureStaleSeconds = $this->machinePresenceService->temperatureStaleSeconds();
 
         // Slot dengan stok siap jual sebanyak 3 unit atau kurang.
         $lowStockSlots = MachineSlot::with(['machine', 'product'])
@@ -147,6 +163,9 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'totalProducts',
             'totalMachines',
+            'onlineMachines',
+            'offlineMachines',
+            'temperatureStaleSeconds',
             'ordersToday',
             'activeDispensing',
             'machines',

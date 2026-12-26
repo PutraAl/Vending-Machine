@@ -244,6 +244,13 @@
                     'icon' => 'errors',
                     'roles' => ['admin', 'technician'],
                 ],
+                [
+                    'label' => 'Machine Reports',
+                    'href' => '/machine-reports',
+                    'pattern' => 'machine-reports*',
+                    'icon' => 'reports',
+                    'roles' => ['admin', 'technician', 'operator'],
+                ],
             ];
 
             $monitoringItems = array_values(array_filter(

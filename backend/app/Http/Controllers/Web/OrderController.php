@@ -61,9 +61,13 @@ class OrderController extends Controller
             });
         };
 
+        $displayTz = (string) config('app.display_timezone', 'Asia/Jakarta');
+        $todayStartUtc = now($displayTz)->startOfDay()->utc();
+        $monthStartUtc = now($displayTz)->startOfMonth()->utc();
+
         $finance = [
-            'today' => (float) $paidOrders(today())->sum('total_amount'),
-            'month' => (float) $paidOrders(now()->startOfMonth())->sum('total_amount'),
+            'today' => (float) $paidOrders($todayStartUtc)->sum('total_amount'),
+            'month' => (float) $paidOrders($monthStartUtc)->sum('total_amount'),
             'total' => (float) $paidOrders()->sum('total_amount'),
             'paid_orders' => $paidOrders()->count(),
             // Sudah dibayar tetapi dispense gagal: kandidat refund.

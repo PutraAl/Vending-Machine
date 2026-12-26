@@ -187,7 +187,7 @@
                                         Resolved
                                     </span>
                                     <p class="mt-2 text-[10px] text-slate-500">
-                                        {{ $error->resolved_at->format('d M Y H:i') }}
+                                        {{ $error->resolved_at->formatLocal('d M Y H:i') }} WIB
                                     </p>
                                 @else
                                     <span class="inline-flex rounded-full bg-rose-400/10 px-2.5 py-1 text-[10px] font-semibold text-rose-300">
@@ -198,10 +198,10 @@
 
                             <td class="whitespace-nowrap px-5 py-4">
                                 <p class="text-slate-300">
-                                    {{ $error->created_at?->format('d M Y') ?? '—' }}
+                                    {{ $error->created_at?->formatLocal('d M Y') ?? '—' }}
                                 </p>
                                 <p class="mt-1 text-xs text-slate-500">
-                                    {{ $error->created_at?->format('H:i:s') ?? '' }}
+                                    {{ $error->created_at ? $error->created_at->formatLocal('H:i:s') . ' WIB' : '' }}
                                 </p>
                             </td>
 

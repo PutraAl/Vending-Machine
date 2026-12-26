@@ -7,9 +7,18 @@ from mqtt.subscriber import MQTTSubscriber
 
 def main():
     mqtt_client = MQTTClient()
+    publisher = MQTTPublisher(mqtt_client)
+
+    # Notify backend immediately if the simulator disconnects unexpectedly.
+    mqtt_client.set_will(
+        "vending/machine/status",
+        publisher.build_offline_will_payload(),
+        qos=1,
+        retain=False,
+    )
+
     mqtt_client.connect()
 
-    publisher = MQTTPublisher(mqtt_client)
     subscriber = MQTTSubscriber(mqtt_client)
 
     # Subscribe command dari backend
@@ -60,6 +69,12 @@ def main():
         print("\n[SIMULATOR] Stopping...")
 
     finally:
+        try:
+            publisher.publish_status(state="OFFLINE")
+            time.sleep(0.3)
+        except Exception as error:
+            print(f"[SIMULATOR] Could not publish OFFLINE status: {error}")
+
         mqtt_client.disconnect()
 
 
