@@ -26,6 +26,34 @@ class Machine extends Model
         'temperature_threshold' => 'decimal:2',
     ];
 
+    public static function configuredSimulatorCode(): ?string
+    {
+        $code = trim((string) config('vending.simulator_machine_code', ''));
+
+        return $code === '' ? null : $code;
+    }
+
+    public function isAlwaysOnlineSimulator(): bool
+    {
+        $simulatorCode = self::configuredSimulatorCode();
+
+        if ($simulatorCode === null) {
+            return false;
+        }
+
+        return strcasecmp(trim((string) $this->machine_code), $simulatorCode) === 0;
+    }
+
+    public function simulatorSafeTemperature(): float
+    {
+        $defaultTemp = (float) config('vending.simulator_default_temperature', 68.0);
+        $threshold = $this->temperature_threshold !== null
+            ? (float) $this->temperature_threshold
+            : 80.0;
+
+        return round(min($defaultTemp, max(20.0, $threshold - 5.0)), 1);
+    }
+
     public static function generateDeviceUid(): string
     {
         return 'DEV-' . strtoupper((string) Str::ulid());

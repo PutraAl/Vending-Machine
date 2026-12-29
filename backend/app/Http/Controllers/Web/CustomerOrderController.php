@@ -165,6 +165,9 @@ class CustomerOrderController extends Controller
             ], 404);
         }
 
+        $this->dispenseService->advanceSimulatorDispensesForOrder($order);
+        $order = $order->fresh(self::ORDER_RELATIONS) ?? $order;
+
         return response()->json([
             'success' => true,
             'data' => $this->formatOrderPayload($order),
@@ -290,7 +293,15 @@ class CustomerOrderController extends Controller
         $staleSeconds = $this->machinePresenceService->temperatureStaleSeconds();
         $isTemperatureFresh = $recordedAt !== null
             && $recordedAt->greaterThanOrEqualTo(now()->subSeconds($staleSeconds));
+        $isSimulator = $machine->isAlwaysOnlineSimulator();
         $threshold = (float) $machine->temperature_threshold;
+
+        if ($isSimulator && (! $isTemperatureFresh || $temperature === null)) {
+            $temperature = $machine->simulatorSafeTemperature();
+            $recordedAt = now();
+            $isTemperatureFresh = true;
+        }
+
         $isTemperatureSafe = $isTemperatureFresh
             && $temperature !== null
             && is_finite($temperature)
@@ -303,6 +314,7 @@ class CustomerOrderController extends Controller
             'name' => $machine->name,
             'location' => $machine->location,
             'status' => $machine->status,
+            'is_simulator' => $isSimulator,
             'last_seen_at' => $machine->last_seen_at?->toIso8601String(),
             'temperature_threshold' => $threshold,
             'temperature' => $temperature,
@@ -335,7 +347,7 @@ class CustomerOrderController extends Controller
                     'product_name' => $item->product?->name ?? 'Produk tidak ditemukan',
                     'product_image' => $item->product?->image,
                     'slot_id' => $item->slot_id,
-                    'slot_code' => $item->slot?->slot_code ?? '—',
+                    'slot_code' => $item->slot?->slot_code ?? '-',
                     'quantity' => (int) $item->quantity,
                     'price' => (float) $item->price,
                     'subtotal' => (float) $item->subtotal,

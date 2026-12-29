@@ -4,14 +4,21 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dispense;
+use App\Services\DispenseService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DispensingController extends Controller
 {
+    public function __construct(
+        private readonly DispenseService $dispenseService
+    ) {
+    }
+
     public function index(Request $request): View
     {
+        $this->dispenseService->advancePendingSimulatorDispenses();
         $search = trim((string) $request->query('search', ''));
         $status = strtoupper(trim((string) $request->query('status', '')));
 

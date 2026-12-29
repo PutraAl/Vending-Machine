@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Dispense;
+use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Order;
+use App\Models\Telemetry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,38 +35,47 @@ class DispenseService
 
 
             // Get the latest temperature telemetry for this machine.
+            $isSimulator = (bool) $lockedOrder->machine?->isAlwaysOnlineSimulator();
+
             $temperatureTelemetry = $lockedOrder->machine
                 ->telemetries()
                 ->whereNotNull('temperature')
                 ->latest('created_at')
                 ->first();
 
-            if (
-                ! $temperatureTelemetry
-                || ! $temperatureTelemetry->created_at
-            ) {
-                throw ValidationException::withMessages([
-                    'temperature' => [
-                        'Cannot dispense because temperature telemetry is unavailable.',
-                    ],
-                ]);
-            }
-
             // Reject stale temperature telemetry based on configured threshold.
             $staleSeconds = max(5, (int) config('vending.temperature_stale_seconds', 30));
+            $hasFreshTelemetry = $temperatureTelemetry !== null
+                && $temperatureTelemetry->created_at !== null
+                && $temperatureTelemetry->created_at->gte(now()->subSeconds($staleSeconds));
 
-            if (
-                $temperatureTelemetry->created_at
-                ->lt(now()->subSeconds($staleSeconds))
-            ) {
-                throw ValidationException::withMessages([
-                    'temperature' => [
-                        'Cannot dispense because temperature telemetry is stale.',
-                    ],
-                ]);
+            if ($isSimulator) {
+                $temperature = $hasFreshTelemetry
+                    ? (float) $temperatureTelemetry->temperature
+                    : $lockedOrder->machine->simulatorSafeTemperature();
+            } else {
+                if (
+                    ! $temperatureTelemetry
+                    || ! $temperatureTelemetry->created_at
+                ) {
+                    throw ValidationException::withMessages([
+                        'temperature' => [
+                            'Cannot dispense because temperature telemetry is unavailable.',
+                        ],
+                    ]);
+                }
+
+                if (! $hasFreshTelemetry) {
+                    throw ValidationException::withMessages([
+                        'temperature' => [
+                            'Cannot dispense because temperature telemetry is stale.',
+                        ],
+                    ]);
+                }
+
+                $temperature = (float) $temperatureTelemetry->temperature;
             }
 
-            $temperature = (float) $temperatureTelemetry->temperature;
             $threshold = (float) $lockedOrder->machine->temperature_threshold;
 
             // The configured threshold is the maximum permitted temperature.
@@ -150,6 +161,33 @@ class DispenseService
                 'slot.product',
             ]);
         });
+
+        if (
+            $dispense->machine?->isAlwaysOnlineSimulator()
+            && (bool) config('vending.simulator_auto_dispense', true)
+        ) {
+            Telemetry::create([
+                'machine_id' => $dispense->machine_id,
+                'temperature' => $dispense->machine->simulatorSafeTemperature(),
+                'state' => 'DISPENSING',
+                'door_status' => 'CLOSED',
+                'created_at' => now(),
+            ]);
+
+            if ((int) config('vending.simulator_dispense_delay_seconds', 2) <= 0) {
+                $dispense = $this->completeDispense($dispense);
+
+                Telemetry::create([
+                    'machine_id' => $dispense->machine_id,
+                    'temperature' => $dispense->machine->simulatorSafeTemperature(),
+                    'state' => 'IDLE',
+                    'door_status' => 'CLOSED',
+                    'created_at' => now(),
+                ]);
+            }
+
+            return $dispense;
+        }
 
         try {
             $this->mqttService->publishDispenseCommand(
@@ -350,5 +388,76 @@ class DispenseService
                 'slot.product',
             ]);
         });
+    }
+
+    public function advanceSimulatorDispensesForOrder(Order $order): void
+    {
+        if (
+            ! (bool) config('vending.simulator_auto_dispense', true)
+            || ! $order->machine?->isAlwaysOnlineSimulator()
+        ) {
+            return;
+        }
+
+        $delaySeconds = max(0, (int) config('vending.simulator_dispense_delay_seconds', 2));
+
+        $pendingDispenses = Dispense::query()
+            ->where('order_id', $order->id)
+            ->where('status', 'DISPENSING')
+            ->where('started_at', '<=', now()->subSeconds($delaySeconds))
+            ->get();
+
+        foreach ($pendingDispenses as $dispense) {
+            $this->completeDispense($dispense);
+
+            Telemetry::create([
+                'machine_id' => $dispense->machine_id,
+                'temperature' => $order->machine->simulatorSafeTemperature(),
+                'state' => 'IDLE',
+                'door_status' => 'CLOSED',
+                'created_at' => now(),
+            ]);
+        }
+    }
+
+    public function advancePendingSimulatorDispenses(): int
+    {
+        $simulatorCode = Machine::configuredSimulatorCode();
+
+        if (
+            ! (bool) config('vending.simulator_auto_dispense', true)
+            || $simulatorCode === null
+        ) {
+            return 0;
+        }
+
+        $delaySeconds = max(0, (int) config('vending.simulator_dispense_delay_seconds', 2));
+
+        $pendingDispenses = Dispense::query()
+            ->with('machine')
+            ->where('status', 'DISPENSING')
+            ->where('started_at', '<=', now()->subSeconds($delaySeconds))
+            ->whereHas('machine', function ($query) use ($simulatorCode): void {
+                $query->whereRaw('LOWER(machine_code) = ?', [strtolower($simulatorCode)]);
+            })
+            ->get();
+
+        $completedCount = 0;
+
+        foreach ($pendingDispenses as $dispense) {
+            $this->completeDispense($dispense);
+
+            Telemetry::create([
+                'machine_id' => $dispense->machine_id,
+                'temperature' => $dispense->machine->simulatorSafeTemperature(),
+                'state' => 'IDLE',
+                'door_status' => 'CLOSED',
+                'created_at' => now(),
+            ]);
+
+            $completedCount++;
+        }
+
+        return $completedCount;
     }
 }

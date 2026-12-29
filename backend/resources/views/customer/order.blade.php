@@ -19,21 +19,17 @@
         }
 
         body {
-            background:
-                radial-gradient(circle at 82% 8%, rgba(34, 211, 238, 0.08), transparent 30%),
-                radial-gradient(circle at 12% 82%, rgba(59, 130, 246, 0.05), transparent 28%),
-                #060a12;
-        }
-
-        .grid-bg {
-            background-image:
-                linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
-            background-size: 32px 32px;
+            background: #060a12;
         }
 
         .status-pulse {
-            animation: pulse-dot 1.8s infinite;
+            animation: none;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .status-pulse {
+                animation: pulse-dot 1.5s ease-in-out 2;
+            }
         }
 
         @keyframes pulse-dot {
@@ -66,10 +62,10 @@
     <div
         x-data="customerOrderApp(@js($orderConfig))"
         x-init="init()"
-        class="grid-bg min-h-screen"
+        class="min-h-screen"
     >
         {{-- ================= HEADER BAR ================= --}}
-        <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-[#070b14]/90 backdrop-blur-xl">
+        <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-[#070b14]/95">
             <div class="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
                 {{-- Brand --}}
                 <div class="flex items-center justify-between gap-3">
@@ -85,7 +81,7 @@
                             <div class="text-sm font-bold tracking-[0.18em] text-white">
                                 VENDING<span class="text-cyan-400">PANAS</span>
                             </div>
-                            <p class="text-[11px] uppercase tracking-[0.16em] text-slate-500">
+                            <p class="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                                 Customer Self-Service Order
                             </p>
                         </div>
@@ -96,14 +92,14 @@
                             type="button"
                             @click="refreshCatalog()"
                             :disabled="loadingCatalog"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.06] disabled:opacity-50"
+                            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.06] disabled:opacity-50"
                         >
                             Refresh
                         </button>
                         <button
                             type="button"
                             @click="openTrackModal()"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-3 py-2 text-xs font-medium text-cyan-300 transition hover:bg-cyan-400/15"
+                            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-3 py-2 text-xs font-medium text-cyan-300 transition hover:bg-cyan-400/15"
                         >
                             Lacak
                         </button>
@@ -119,12 +115,12 @@
                                 id="machine-select"
                                 x-model.number="selectedMachineId"
                                 @change="onMachineChange()"
-                                class="w-full rounded-xl border border-white/[0.09] bg-[#0e1520] px-3.5 py-2 text-sm text-white outline-none transition focus:border-cyan-400/50 sm:w-auto sm:min-w-[220px]"
+                                class="w-full min-h-[44px] rounded-xl border border-white/[0.09] bg-[#0e1520] px-3.5 py-2 text-base sm:text-sm text-white outline-none transition focus:border-cyan-400/50 sm:w-auto sm:min-w-[220px]"
                             >
                                 <template x-for="machine in machines" :key="machine.id">
                                     <option
                                         :value="machine.id"
-                                        x-text="`${machine.machine_code} — ${machine.name}`"
+                                        x-text="`${machine.machine_code} · ${machine.name}`"
                                     ></option>
                                 </template>
                             </select>
@@ -229,10 +225,7 @@
                     {{-- Heading & Location --}}
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-400">
-                                Katalog Tersedia
-                            </p>
-                            <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+                            <h1 class="text-2xl font-semibold tracking-tight text-white">
                                 Pilih Makanan Panas
                             </h1>
                             <p class="mt-1 text-sm text-slate-400">
@@ -250,7 +243,7 @@
                             </p>
                         </div>
 
-                        <p class="text-xs text-slate-500">
+                        <p class="text-xs text-slate-400">
                             <span x-text="filteredSlots.length"></span> slot ditampilkan
                         </p>
                     </div>
@@ -269,15 +262,17 @@
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                             <div class="relative flex-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                    class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" stroke-width="1.8">
+                                    class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" stroke-width="1.8">
                                     <circle cx="11" cy="11" r="7" />
                                     <path stroke-linecap="round" d="m20 20-3.5-3.5" />
                                 </svg>
+                                <label for="order-search" class="sr-only">Cari nama produk atau kode slot</label>
                                 <input
+                                    id="order-search"
                                     type="text"
                                     x-model="searchQuery"
                                     placeholder="Cari nama produk atau kode slot (mis. A01)..."
-                                    class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-cyan-400/40"
+                                    class="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-white/[0.03] py-2.5 pl-10 pr-4 text-base sm:text-sm text-white placeholder:text-slate-400 outline-none transition focus:border-cyan-400/40"
                                 >
                             </div>
                         </div>
@@ -311,21 +306,21 @@
                     <template x-if="machines.length === 0">
                         <div class="rounded-2xl border border-white/[0.06] bg-[#0b111c] px-6 py-16 text-center">
                             <p class="text-base font-medium text-slate-200">Belum ada mesin terdaftar</p>
-                            <p class="mt-1.5 text-sm text-slate-500">Hubungi operator untuk menambahkan mesin vending terlebih dahulu.</p>
+                            <p class="mt-1.5 text-sm text-slate-400">Hubungi operator untuk menambahkan mesin vending terlebih dahulu.</p>
                         </div>
                     </template>
 
                     <template x-if="machines.length > 0 && slots.length === 0">
                         <div class="rounded-2xl border border-white/[0.06] bg-[#0b111c] px-6 py-16 text-center">
                             <p class="text-base font-medium text-slate-200">Belum ada produk aktif di mesin ini</p>
-                            <p class="mt-1.5 text-sm text-slate-500">Coba pilih mesin lain atau klik Refresh Stok.</p>
+                            <p class="mt-1.5 text-sm text-slate-400">Coba pilih mesin lain atau klik Refresh Stok.</p>
                         </div>
                     </template>
 
                     <template x-if="slots.length > 0 && filteredSlots.length === 0">
                         <div class="rounded-2xl border border-white/[0.06] bg-[#0b111c] px-6 py-16 text-center">
                             <p class="text-base font-medium text-slate-200">Produk tidak ditemukan</p>
-                            <p class="mt-1.5 text-sm text-slate-500">Ubah kata kunci pencarian atau filter kategori.</p>
+                            <p class="mt-1.5 text-sm text-slate-400">Ubah kata kunci pencarian atau filter kategori.</p>
                             <button
                                 type="button"
                                 @click="searchQuery = ''; selectedCategoryId = null"
@@ -359,6 +354,8 @@
                                         <img
                                             :src="slot.product.image"
                                             :alt="slot.product.name"
+                                            width="640"
+                                            height="400"
                                             class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                                             loading="lazy"
                                         >
@@ -375,25 +372,25 @@
 
                                     {{-- Slot badge --}}
                                     <span
-                                        class="absolute left-3 top-3 rounded-lg border border-white/15 bg-slate-950/80 px-2.5 py-1 text-[11px] font-bold tracking-wider text-cyan-300 backdrop-blur"
+                                        class="absolute left-3 top-3 rounded-lg border border-white/15 bg-[#060a12]/90 px-2.5 py-1 text-[11px] font-bold tracking-wider text-cyan-300"
                                         x-text="`Slot ${slot.slot_code}`"
                                     ></span>
 
                                     {{-- Stock badge --}}
                                     <span
-                                        class="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold backdrop-blur"
+                                        class="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold"
                                         :class="slot.available_qty > 0
-                                            ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/30'
+                                            ? 'bg-emerald-950/90 text-emerald-200 ring-1 ring-emerald-400/35'
                                             : (slot.is_expired
-                                                ? 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/35'
-                                                : 'bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/35')"
+                                                ? 'bg-amber-950/90 text-amber-200 ring-1 ring-amber-400/35'
+                                                : 'bg-rose-950/90 text-rose-200 ring-1 ring-rose-400/35')"
                                         x-text="slot.available_qty > 0 ? `Tersedia: ${slot.available_qty}` : (slot.is_expired ? 'Kedaluwarsa' : 'Habis')"
                                     ></span>
                                 </div>
 
                                 {{-- Details --}}
                                 <div class="flex flex-1 flex-col p-4">
-                                    <p class="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500" x-text="slot.product.category_name"></p>
+                                    <p class="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400" x-text="slot.product.category_name"></p>
                                     <h3 class="mt-1 text-base font-semibold text-white" x-text="slot.product.name"></h3>
                                     <p
                                         x-show="slot.product.description"
@@ -403,14 +400,14 @@
 
                                     <div class="mt-auto flex items-end justify-between pt-4">
                                         <div>
-                                            <p class="text-[11px] text-slate-500">Harga</p>
+                                            <p class="text-[11px] text-slate-400">Harga</p>
                                             <p class="text-base font-bold text-cyan-300" x-text="formatRupiah(slot.product.price)"></p>
                                         </div>
                                         <span
                                             class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition"
                                             :class="selectedSlotId === slot.slot_id && !activeOrder
                                                 ? 'bg-cyan-400 text-slate-950'
-                                                : (canSelectSlot(slot) ? 'bg-white/[0.06] text-slate-200 group-hover:bg-cyan-400/20 group-hover:text-cyan-200' : 'bg-white/[0.03] text-slate-500')"
+                                                : (canSelectSlot(slot) ? 'bg-white/[0.06] text-slate-200 group-hover:bg-cyan-400/20 group-hover:text-cyan-200' : 'bg-white/[0.03] text-slate-400')"
                                             x-text="selectedSlotId === slot.slot_id && !activeOrder ? 'Dipilih' : (canSelectSlot(slot) ? 'Pilih' : (slot.is_expired ? 'Lewat masa simpan' : 'Tidak tersedia'))"
                                         ></span>
                                     </div>
@@ -422,15 +419,12 @@
 
                 {{-- ================= RIGHT: ORDER & DISPENSE PANEL ================= --}}
                 <aside class="lg:col-span-4">
-                    <div class="sticky top-24 rounded-2xl border border-white/[0.07] bg-[#0b111c]/95 p-5 shadow-2xl shadow-black/30">
+                    <div class="sticky top-24 rounded-2xl border border-white/[0.08] bg-[#0d1422] p-5">
                         {{-- -------- MODE A: NO ACTIVE ORDER -------- --}}
                         <div x-show="!activeOrder" class="space-y-5">
                             <div class="flex items-center justify-between border-b border-white/[0.06] pb-4">
                                 <div>
-                                    <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
-                                        Ringkasan Pesanan
-                                    </p>
-                                    <h2 class="mt-1 text-lg font-semibold text-white">Checkout Customer</h2>
+                                    <h2 class="text-lg font-semibold text-white">Checkout Customer</h2>
                                 </div>
                                 <span class="rounded-full bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-slate-400">
                                     1 slot / order
@@ -440,7 +434,7 @@
                             <template x-if="!selectedSlot">
                                 <div class="rounded-xl border border-dashed border-white/[0.1] bg-white/[0.015] px-4 py-10 text-center">
                                     <p class="text-sm font-medium text-slate-300">Belum ada produk dipilih</p>
-                                    <p class="mt-1 text-xs text-slate-500">Klik salah satu produk yang tersedia di katalog untuk mulai memesan.</p>
+                                    <p class="mt-1 text-xs text-slate-400">Klik salah satu produk yang tersedia di katalog untuk mulai memesan.</p>
                                 </div>
                             </template>
 
@@ -450,7 +444,7 @@
                                     <div class="flex gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
                                         <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-900">
                                             <template x-if="selectedSlot.product.image">
-                                                <img :src="selectedSlot.product.image" :alt="selectedSlot.product.name" class="h-full w-full object-cover">
+                                                <img :src="selectedSlot.product.image" :alt="selectedSlot.product.name" width="56" height="56" class="h-full w-full object-cover">
                                             </template>
                                             <template x-if="!selectedSlot.product.image">
                                                 <div class="flex h-full w-full items-center justify-center text-cyan-400/50">
@@ -475,7 +469,7 @@
                                     <div class="flex items-center justify-between">
                                         <div>
                                             <p class="text-sm font-medium text-slate-200">Jumlah</p>
-                                            <p class="text-xs text-slate-500">Maksimal <span x-text="selectedSlot.available_qty"></span> unit</p>
+                                            <p class="text-xs text-slate-400">Maksimal <span x-text="selectedSlot.available_qty"></span> unit</p>
                                         </div>
                                         <div class="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-slate-950/70 p-1">
                                             <button
@@ -544,7 +538,7 @@
                                     <div class="border-b border-white/[0.06] pb-4">
                                         <div class="flex items-start justify-between gap-3">
                                             <div class="min-w-0">
-                                                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+                                                <p class="text-xs font-medium text-slate-400">
                                                     Status Pesanan
                                                 </p>
                                                 <div class="mt-1 flex items-center gap-2">
@@ -580,7 +574,7 @@
                                                         :class="stepTextClass(idx)"
                                                         x-text="step.title"
                                                     ></p>
-                                                    <p class="text-[11px] text-slate-500" x-text="step.desc"></p>
+                                                    <p class="text-[11px] text-slate-400" x-text="step.desc"></p>
                                                 </div>
                                             </li>
                                         </template>
@@ -590,7 +584,7 @@
                                     <div class="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3.5 text-xs">
                                         <div class="flex items-center justify-between text-slate-400">
                                             <span>Mesin</span>
-                                            <span class="font-medium text-slate-200" x-text="activeOrder.machine ? `${activeOrder.machine.machine_code} · ${activeOrder.machine.name}` : '—'"></span>
+                                            <span class="font-medium text-slate-200" x-text="activeOrder.machine ? `${activeOrder.machine.machine_code} · ${activeOrder.machine.name}` : '-'"></span>
                                         </div>
                                         <template x-for="item in activeOrder.items" :key="`${item.slot_id}-${item.product_id}`">
                                             <div class="mt-2 border-t border-white/[0.05] pt-2">
@@ -598,7 +592,7 @@
                                                     <span class="font-medium text-white" x-text="item.product_name"></span>
                                                     <span class="text-slate-300" x-text="`${item.quantity}x`"></span>
                                                 </div>
-                                                <p class="mt-0.5 text-[11px] text-slate-500">
+                                                <p class="mt-0.5 text-[11px] text-slate-400">
                                                     Slot <span class="text-cyan-300" x-text="item.slot_code"></span>
                                                     · <span x-text="formatRupiah(item.price)"></span> / unit
                                                 </p>
@@ -608,7 +602,7 @@
                                             <span>Total</span>
                                             <span class="text-cyan-300" x-text="formatRupiah(activeOrder.total_amount)"></span>
                                         </div>
-                                        <p x-show="activeOrder.created_at" class="mt-2 text-[11px] text-slate-500">
+                                        <p x-show="activeOrder.created_at" class="mt-2 text-[11px] text-slate-400">
                                             Dibuat: <span x-text="formatLocalDateTime(activeOrder.created_at)"></span>
                                         </p>
                                     </div>
@@ -731,6 +725,9 @@
         <div
             x-show="showTrackModal"
             x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-label="Lacak pesanan"
             @keydown.escape.window="closeTrackModal()"
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         >
@@ -740,18 +737,15 @@
             >
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
-                            Lacak Pesanan
-                        </p>
-                        <h2 class="mt-1 text-lg font-semibold text-white">Masukkan Kode Order</h2>
+                        <h2 class="text-lg font-semibold text-white">Masukkan Kode Order</h2>
                     </div>
                     <button
                         type="button"
                         @click="closeTrackModal()"
-                        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+                        class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
                         aria-label="Tutup modal"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="h-5 w-5" stroke-width="1.8">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="h-5 w-5" stroke-width="1.8">
                             <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
                         </svg>
                     </button>
@@ -766,7 +760,7 @@
                             x-model="trackOrderCode"
                             placeholder="Contoh: ORD-01J..."
                             required
-                            class="w-full rounded-xl border border-white/[0.1] bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none focus:border-cyan-400/50"
+                            class="w-full min-h-[44px] rounded-xl border border-white/[0.1] bg-slate-950 px-4 py-3 text-base sm:text-sm text-white placeholder:text-slate-400 outline-none focus:border-cyan-400/50"
                         >
                         <p x-show="trackError" class="mt-2 text-xs text-rose-300" x-text="trackError"></p>
                     </div>
@@ -898,7 +892,13 @@
                             return;
                         }
                         this.refreshCatalog(true);
-                    }, 10000);
+                    }, 5000);
+
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden && !this.pollTimer && !this.loadingCatalog && !this.submitting) {
+                            this.refreshCatalog(true);
+                        }
+                    });
                 },
 
                 csrfToken() {
@@ -973,9 +973,9 @@
                 },
 
                 formatLocalDateTime(isoString) {
-                    if (!isoString) return '—';
+                    if (!isoString) return '-';
                     const date = new Date(isoString);
-                    if (Number.isNaN(date.getTime())) return '—';
+                    if (Number.isNaN(date.getTime())) return '-';
 
                     const fmt = new Intl.DateTimeFormat('id-ID', {
                         timeZone: @js(config('app.display_timezone', 'Asia/Jakarta')),
@@ -1405,7 +1405,7 @@
                 },
 
                 stepCircleClass(idx) {
-                    if (!this.activeOrder) return 'bg-white/[0.06] text-slate-500';
+                    if (!this.activeOrder) return 'bg-white/[0.06] text-slate-400';
                     const current = this.stepIndexForStatus(this.activeOrder.status);
                     const isFailed = this.activeOrder.status === 'FAILED';
 
@@ -1414,7 +1414,7 @@
                         return 'bg-emerald-400 text-slate-950';
                     }
                     if (idx === current) return 'bg-cyan-400 text-slate-950';
-                    return 'bg-white/[0.06] text-slate-500';
+                    return 'bg-white/[0.06] text-slate-400';
                 },
 
                 stepSymbol(idx) {
@@ -1428,13 +1428,13 @@
                 },
 
                 stepTextClass(idx) {
-                    if (!this.activeOrder) return 'text-slate-500';
+                    if (!this.activeOrder) return 'text-slate-400';
                     const current = this.stepIndexForStatus(this.activeOrder.status);
                     const isFailed = this.activeOrder.status === 'FAILED';
 
                     if (isFailed && idx === 3) return 'text-rose-300';
                     if (idx <= current) return 'text-white';
-                    return 'text-slate-500';
+                    return 'text-slate-400';
                 },
             };
         }

@@ -5,23 +5,18 @@
         ← Semua Mesin
     </a>
 
-    <p class="mt-1 text-sm text-slate-500">
+    <p class="mt-1 text-sm text-slate-400">
         {{ $machine->machine_code }} · {{ $machine->name }}
     </p>
-    <div x-data="slotManager()" class="space-y-6">
+    <div x-data="slotManager()" data-live-refresh="5000" class="space-y-6">
         {{-- Header --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">
-                    <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-                    Operations
-                </div>
-
-                <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">
+                <h1 class="mt-3 text-2xl font-semibold tracking-tight text-white">
                     Stock & Slots
                 </h1>
 
-                <p class="mt-1 max-w-2xl text-sm text-slate-500">
+                <p class="mt-1 max-w-2xl text-sm text-slate-400">
                     Manage machine slots, products, capacity, and current stock.
                 </p>
             </div>
@@ -96,20 +91,19 @@
         @endif
 
         {{-- Main Card --}}
-        <div class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b1220]">
+        <div data-live-region="stock-slots-card" class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b1220]">
             <div
                 class="flex flex-col gap-2 border-b border-white/[0.06] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-sm font-semibold text-white">Machine Slots</h2>
-                    <p class="mt-1 text-xs text-slate-500">
+                    <p class="mt-1 text-xs text-slate-400">
                         {{ $slots->count() }} slot{{ $slots->count() === 1 ? '' : 's' }} configured
                     </p>
                 </div>
 
-                <div class="flex items-center gap-2 text-xs text-slate-500">
-                    <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                <p class="text-xs text-slate-400">
                     Inventory overview
-                </div>
+                </p>
             </div>
 
             {{-- Desktop Table --}}
@@ -118,22 +112,22 @@
                     <thead>
                         <tr class="border-b border-white/[0.05] bg-white/[0.015]">
                             <th
-                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                 Machine</th>
                             <th
-                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                 Slot</th>
                             <th
-                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                 Product</th>
                             <th
-                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                 Capacity</th>
                             <th
-                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+                                class="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                 Stock</th>
                             <th
-                                class="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+                                class="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                 Actions</th>
                         </tr>
                     </thead>
@@ -168,7 +162,7 @@
                                 <td class="px-5 py-4">
                                     <div>
                                         <div class="text-sm font-medium text-white">{{ $slot->machine->name }}</div>
-                                        <div class="mt-0.5 text-xs text-slate-500">{{ $slot->machine->machine_code }}</div>
+                                        <div class="mt-0.5 text-xs text-slate-400">{{ $slot->machine->machine_code }}</div>
                                     </div>
                                 </td>
 
@@ -183,7 +177,7 @@
                                     <div>
                                         <div class="text-sm font-medium text-slate-200">{{ $slot->product->name }}</div>
                                         @if ($slot->product->category)
-                                            <div class="mt-0.5 text-xs text-slate-500">{{ $slot->product->category->name }}</div>
+                                            <div class="mt-0.5 text-xs text-slate-400">{{ $slot->product->category->name }}</div>
                                         @endif
                                     </div>
                                 </td>
@@ -233,7 +227,7 @@
                                                 @endif
 
                                                 @if ($meta['earliest_expires_at'])
-                                                    <span class="text-[10px] text-slate-500">
+                                                    <span class="text-[10px] text-slate-400">
                                                         Exp: {{ $meta['earliest_expires_at']->formatLocal('d M Y H:i') }} WIB
                                                     </span>
                                                 @endif
@@ -276,7 +270,7 @@
                             <tr>
                                 <td colspan="6" class="px-5 py-16 text-center">
                                     <div
-                                        class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.03] text-slate-600">
+                                        class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.03] text-slate-400">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                             stroke="currentColor" class="h-6 w-6" stroke-width="1.7">
                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -286,7 +280,7 @@
                                         </svg>
                                     </div>
                                     <p class="mt-4 text-sm font-medium text-slate-300">No machine slots yet</p>
-                                    <p class="mt-1 text-xs text-slate-500">Add your first machine slot to start managing stock.
+                                    <p class="mt-1 text-xs text-slate-400">Add your first machine slot to start managing stock.
                                     </p>
                                     <button type="button" @click="openCreate()"
                                         class="mt-4 inline-flex items-center gap-2 rounded-lg border border-cyan-400/15 bg-cyan-400/[0.06] px-3 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-400/[0.1]">
@@ -353,7 +347,7 @@
 
                                 <h3 class="mt-3 truncate text-sm font-semibold text-white">{{ $slot->product->name }}</h3>
 
-                                <p class="mt-1 text-xs text-slate-500">
+                                <p class="mt-1 text-xs text-slate-400">
                                     {{ $slot->machine->machine_code }} · {{ $slot->machine->name }}
                                 </p>
                             </div>
@@ -386,7 +380,7 @@
 
                         <div class="mt-4">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-slate-500">Current Stock</span>
+                                <span class="text-xs text-slate-400">Current Stock</span>
                                 <span class="text-sm font-semibold text-white">{{ $slot->current_qty }} /
                                     {{ $slot->capacity }}</span>
                             </div>
@@ -413,7 +407,7 @@
                                     @endif
 
                                     @if ($meta['earliest_expires_at'])
-                                        <span class="text-[10px] text-slate-500">
+                                        <span class="text-[10px] text-slate-400">
                                             Exp: {{ $meta['earliest_expires_at']->formatLocal('d M Y H:i') }} WIB
                                         </span>
                                     @endif
@@ -424,7 +418,7 @@
                 @empty
                     <div class="py-12 text-center">
                         <p class="text-sm text-slate-300">No machine slots yet</p>
-                        <p class="mt-1 text-xs text-slate-500">Add your first machine slot.</p>
+                        <p class="mt-1 text-xs text-slate-400">Add your first machine slot.</p>
                         <button type="button" @click="openCreate()"
                             class="mt-4 inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-3 py-2 text-xs font-semibold text-slate-950">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -443,7 +437,7 @@
             style="display: none;" @click="closeDrawer()"></div>
 
         {{-- Slide Over --}}
-        <div x-show="drawerOpen" x-transition:enter="transition transform ease-out duration-300"
+        <div x-show="drawerOpen" data-live-pause-modal role="dialog" aria-modal="true" aria-label="Form slot mesin" x-transition:enter="transition transform ease-out duration-300"
             x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
             x-transition:leave="transition transform ease-in duration-200" x-transition:leave-start="translate-x-0"
             x-transition:leave-end="translate-x-full"
@@ -451,14 +445,13 @@
             style="display: none;">
             <div class="flex items-start justify-between border-b border-white/[0.06] px-5 py-5">
                 <div>
-                    <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-400">Inventory</div>
-                    <h2 x-text="drawerTitle" class="mt-1 text-lg font-semibold text-white"></h2>
-                    <p class="mt-1 text-xs text-slate-500">Configure machine slot and stock.</p>
+                    <h2 x-text="drawerTitle" class="text-lg font-semibold text-white"></h2>
+                    <p class="mt-1 text-xs text-slate-400">Configure machine slot and stock.</p>
                 </div>
 
-                <button type="button" @click="closeDrawer()"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-slate-400 transition hover:text-white">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                <button type="button" @click="closeDrawer()" aria-label="Tutup panel slot"
+                    class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-slate-400 transition hover:text-white">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="h-4 w-4" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" />
                     </svg>
@@ -476,8 +469,8 @@
                             Machine
                         </label>
 
-                        <div class="rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-sm text-white">
-                            {{ $machine->machine_code }} — {{ $machine->name }}
+                        <div class="rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-base sm:text-sm text-white">
+                            {{ $machine->machine_code }} · {{ $machine->name }}
                         </div>
 
                         <input type="hidden" name="machine_id" value="{{ $machine->id }}">
@@ -487,7 +480,7 @@
                     <div>
                         <label class="mb-2 block text-xs font-medium text-slate-400">Product</label>
                         <select name="product_id" x-model="form.product_id" required
-                            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-sm text-white outline-none transition focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10">
+                            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-base sm:text-sm text-white outline-none transition focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10">
                             <option value="" class="bg-slate-900">Select product</option>
                             @foreach ($products as $product)
                                 <option value="{{ $product->id }}" class="bg-slate-900">
@@ -506,7 +499,7 @@
                         <input type="text" name="slot_code" x-model="form.slot_code" readonly maxlength="20"
                             class="w-full cursor-not-allowed rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-sm text-cyan-300 outline-none">
 
-                        <p class="mt-1.5 text-[11px] text-slate-500">
+                        <p class="mt-1.5 text-[11px] text-slate-400">
                             Slot code dibuat otomatis oleh sistem.
                         </p>
                     </div>
@@ -515,15 +508,15 @@
                     <div>
                         <label class="mb-2 block text-xs font-medium text-slate-400">Capacity</label>
                         <input type="number" name="capacity" x-model="form.capacity" min="1" required placeholder="10"
-                            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-sm text-white placeholder-slate-700 outline-none transition focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10">
+                            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-base sm:text-sm text-white placeholder-slate-400 outline-none transition focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10">
                     </div>
 
                     {{-- Current Stock --}}
                     <div>
                         <label class="mb-2 block text-xs font-medium text-slate-400">Current Stock</label>
                         <input type="number" name="current_qty" x-model="form.current_qty" min="0" required placeholder="0"
-                            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-sm text-white placeholder-slate-700 outline-none transition focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10">
-                        <p class="mt-1.5 text-[11px] text-slate-600">Current stock cannot be greater than capacity.</p>
+                            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-base sm:text-sm text-white placeholder-slate-400 outline-none transition focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10">
+                        <p class="mt-1.5 text-[11px] text-slate-400">Current stock cannot be greater than capacity.</p>
                     </div>
 
                     {{-- Stock Preview --}}
@@ -542,7 +535,7 @@
                             <div>
                                 <div x-text="`${form.current_qty || 0} / ${form.capacity || 0}`"
                                     class="text-2xl font-semibold tracking-tight text-white"></div>
-                                <div class="mt-1 text-[11px] text-slate-500">Current inventory</div>
+                                <div class="mt-1 text-[11px] text-slate-400">Current inventory</div>
                             </div>
                         </div>
                     </div>
@@ -563,21 +556,20 @@
         </div>
 
         {{-- Restok / Segarkan Batch Modal --}}
-        <div x-show="restockOpen" x-transition.opacity
+        <div x-show="restockOpen" data-live-pause-modal role="dialog" aria-modal="true" aria-label="Restok dan segarkan batch" x-transition.opacity
             class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm"
             style="display: none;" @keydown.escape.window="restockOpen = false">
             <div x-show="restockOpen" x-transition.scale @click.outside="restockOpen = false"
                 class="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#0b1220] p-6 shadow-2xl">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-400">Batch Inventory</p>
-                        <h3 class="mt-1 text-lg font-semibold text-white">
+                        <h3 class="text-lg font-semibold text-white">
                             Restok / Segarkan Slot <span class="text-cyan-300" x-text="restock.slot_code"></span>
                         </h3>
-                        <p class="mt-0.5 text-xs text-slate-500" x-text="restock.product_name"></p>
+                        <p class="mt-0.5 text-xs text-slate-400" x-text="restock.product_name"></p>
                     </div>
-                    <button type="button" @click="restockOpen = false"
-                        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
+                    <button type="button" @click="restockOpen = false" aria-label="Tutup modal restok"
+                        class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
                         ✕
                     </button>
                 </div>
@@ -591,14 +583,14 @@
                             <input type="radio" name="mode" value="replace" x-model="restock.mode" class="mt-0.5 accent-cyan-400">
                             <div>
                                 <p class="text-xs font-semibold text-white">Segarkan / Ganti Stok Baru</p>
-                                <p class="mt-0.5 text-[11px] text-slate-500">Hapus batch lama/kedaluwarsa yang tidak direservasi dan buat batch segar dengan jumlah total baru.</p>
+                                <p class="mt-0.5 text-[11px] text-slate-400">Hapus batch lama/kedaluwarsa yang tidak direservasi dan buat batch segar dengan jumlah total baru.</p>
                             </div>
                         </label>
                         <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
                             <input type="radio" name="mode" value="add" x-model="restock.mode" class="mt-0.5 accent-cyan-400">
                             <div>
                                 <p class="text-xs font-semibold text-white">Tambah Stok</p>
-                                <p class="mt-0.5 text-[11px] text-slate-500">Tambahkan unit baru di atas stok aktif saat ini sebagai batch terpisah.</p>
+                                <p class="mt-0.5 text-[11px] text-slate-400">Tambahkan unit baru di atas stok aktif saat ini sebagai batch terpisah.</p>
                             </div>
                         </label>
                     </div>
@@ -608,14 +600,14 @@
                             <label class="mb-1.5 block text-xs font-medium text-slate-400" x-text="restock.mode === 'replace' ? 'Jumlah Total Baru' : 'Jumlah Tambahan'"></label>
                             <input type="number" name="quantity" x-model="restock.quantity" min="1" :max="restock.capacity" required
                                 class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400/40">
-                            <p class="mt-1 text-[10px] text-slate-600">Kapasitas: <span x-text="restock.capacity"></span></p>
+                            <p class="mt-1 text-[10px] text-slate-400">Kapasitas: <span x-text="restock.capacity"></span></p>
                         </div>
 
                         <div>
                             <label class="mb-1.5 block text-xs font-medium text-slate-400">Masa Simpan (menit)</label>
                             <input type="number" name="shelf_life_minutes" x-model="restock.shelf_life_minutes" min="1" max="525600"
                                 class="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400/40">
-                            <p class="mt-1 text-[10px] text-slate-600">1440 menit = 24 jam</p>
+                            <p class="mt-1 text-[10px] text-slate-400">1440 menit = 24 jam</p>
                         </div>
                     </div>
 
@@ -634,7 +626,7 @@
         </div>
 
         {{-- Delete Confirmation --}}
-        <div x-show="deleteOpen" x-transition.opacity
+        <div x-show="deleteOpen" data-live-pause-modal role="dialog" aria-modal="true" aria-label="Konfirmasi hapus slot" x-transition.opacity
             class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm"
             style="display: none;" @keydown.escape.window="deleteOpen = false">
             <div x-show="deleteOpen" x-transition.scale @click.outside="deleteOpen = false"
@@ -651,7 +643,7 @@
 
                     <div>
                         <h3 class="text-base font-semibold text-white">Delete Slot</h3>
-                        <p class="mt-1 text-sm leading-6 text-slate-500">
+                        <p class="mt-1 text-sm leading-6 text-slate-400">
                             Are you sure you want to delete slot
                             <span x-text="deleteSlotCode" class="font-semibold text-slate-300"></span>?
                             This action cannot be undone.

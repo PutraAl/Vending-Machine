@@ -31,7 +31,7 @@
                     VENDING<span class="text-cyan-400">PANAS</span>
                 </div>
 
-                <div class="mt-0.5 truncate text-[10px] uppercase tracking-[0.18em] text-slate-600">
+                <div class="mt-0.5 truncate text-[10px] uppercase tracking-[0.18em] text-slate-400">
                     IoT Control Center
                 </div>
             </div>
@@ -39,10 +39,10 @@
         </div>
 
         {{-- Mobile close --}}
-        <button id="close-mobile-sidebar" type="button" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg
-                   text-slate-500 transition hover:bg-white/[0.05] hover:text-white
+        <button id="close-mobile-sidebar" type="button" aria-label="Tutup navigasi" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg
+                   text-slate-400 transition hover:bg-white/[0.05] hover:text-white
                    lg:hidden">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                 class="h-5 w-5" stroke-width="1.8">
                 <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -57,7 +57,7 @@
     <nav class="flex-1 overflow-y-auto px-3 py-5">
 
         {{-- ==================== OVERVIEW ==================== --}}
-        <p class="px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
             Overview
         </p>
 
@@ -69,11 +69,11 @@
             <a href="{{ url('/dashboard') }}" class="group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition
                     {{ $dashboardActive
     ? 'bg-cyan-400/[0.08] text-cyan-300 ring-1 ring-cyan-400/15'
-    : 'text-slate-500 hover:bg-white/[0.03] hover:text-white' }}">
+    : 'text-slate-400 hover:bg-white/[0.03] hover:text-white' }}">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg transition
                         {{ $dashboardActive
     ? 'bg-cyan-400/10 text-cyan-300'
-    : 'bg-white/[0.025] text-slate-500 group-hover:text-white' }}">
+    : 'bg-white/[0.025] text-slate-400 group-hover:text-white' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="h-4 w-4" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10" />
@@ -143,7 +143,7 @@
         @endphp
 
         @if (count($menuItems) > 0)
-            <p class="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+            <p class="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                 Operations
             </p>
 
@@ -158,13 +158,13 @@
                     <a href="{{ url($item['href']) }}" class="group flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition
                                         {{ $isActive
                     ? 'bg-cyan-400/[0.08] text-cyan-300 ring-1 ring-cyan-400/15'
-                    : 'text-slate-500 hover:bg-white/[0.03] hover:text-white' }}">
+                    : 'text-slate-400 hover:bg-white/[0.03] hover:text-white' }}">
 
                         {{-- Icon --}}
                         <span class="flex h-8 w-8 items-center justify-center rounded-lg transition
                                             {{ $isActive
                     ? 'bg-cyan-400/10 text-cyan-300'
-                    : 'bg-white/[0.025] text-slate-500 group-hover:text-white' }}">
+                    : 'bg-white/[0.025] text-slate-400 group-hover:text-white' }}">
 
                             @if ($item['icon'] === 'box')
 
@@ -260,7 +260,7 @@
         @endphp
 
         @if (count($monitoringItems) > 0)
-            <p class="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+            <p class="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                 Monitoring
             </p>
 
@@ -275,12 +275,12 @@
                     <a href="{{ url($item['href']) }}" class="group flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition
                                         {{ $isActive
                     ? 'bg-cyan-400/[0.08] text-cyan-300 ring-1 ring-cyan-400/15'
-                    : 'text-slate-500 hover:bg-white/[0.03] hover:text-white' }}">
+                    : 'text-slate-400 hover:bg-white/[0.03] hover:text-white' }}">
 
                         <span class="flex h-8 w-8 items-center justify-center rounded-lg transition
                                             {{ $isActive
                     ? 'bg-cyan-400/10 text-cyan-300'
-                    : 'bg-white/[0.025] text-slate-500 group-hover:text-white' }}">
+                    : 'bg-white/[0.025] text-slate-400 group-hover:text-white' }}">
 
                             @if ($item['icon'] === 'telemetry')
 
@@ -317,7 +317,7 @@
                 $usersActive = request()->is('users*');
             @endphp
 
-            <p class="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+            <p class="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                 Administration
             </p>
 
@@ -325,11 +325,11 @@
                 <a href="{{ url('/users') }}" class="group flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition
                             {{ $usersActive
             ? 'bg-cyan-400/[0.08] text-cyan-300 ring-1 ring-cyan-400/15'
-            : 'text-slate-500 hover:bg-white/[0.03] hover:text-white' }}">
+            : 'text-slate-400 hover:bg-white/[0.03] hover:text-white' }}">
                     <span class="flex h-8 w-8 items-center justify-center rounded-lg transition
                                 {{ $usersActive
             ? 'bg-cyan-400/10 text-cyan-300'
-            : 'bg-white/[0.025] text-slate-500 group-hover:text-white' }}">
+            : 'bg-white/[0.025] text-slate-400 group-hover:text-white' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                             class="h-4 w-4" stroke-width="1.8">
                             <circle cx="9" cy="8" r="3.2" />
@@ -363,7 +363,7 @@
                     {{ auth()->user()->name }}
                 </p>
 
-                <p class="mt-0.5 text-[11px] capitalize text-slate-600">
+                <p class="mt-0.5 text-[11px] capitalize text-slate-400">
                     {{ auth()->user()->role }}
                 </p>
 
@@ -372,9 +372,9 @@
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
 
-                <button type="submit"
-                    class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-red-400/10 hover:text-red-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                <button type="submit" aria-label="Keluar" title="Keluar"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-400/10 hover:text-red-300">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="h-4 w-4" stroke-width="1.8">
                         <path stroke-linecap="round" d="M10 17l5-5-5-5M15 12H3M21 4v16" />
                     </svg>

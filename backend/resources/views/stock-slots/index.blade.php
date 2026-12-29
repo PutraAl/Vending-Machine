@@ -3,18 +3,14 @@
 @section('title', 'Slot & Stock')
 
 @section('content')
-<div class="space-y-6">
+<div data-live-refresh="5000" class="space-y-6">
 
     <div>
-        <p class="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">
-            Inventory Management
-        </p>
-
-        <h1 class="mt-2 text-2xl font-semibold text-white">
+        <h1 class="text-2xl font-semibold text-white">
             Slot & Stock
         </h1>
 
-        <p class="mt-1 text-sm text-slate-500">
+        <p class="mt-1 text-sm text-slate-400">
             Pilih mesin untuk melihat dan mengelola slot serta stoknya.
         </p>
     </div>
@@ -31,18 +27,19 @@
         </div>
     @endif
 
+    <div class="space-y-6" data-live-region="stock-slots-machines">
     <div class="flex items-center justify-between">
         <div>
             <h2 class="text-sm font-semibold text-white">
                 Daftar Mesin
             </h2>
-            <p class="mt-1 text-xs text-slate-500">
+            <p class="mt-1 text-xs text-slate-400">
                 {{ $machines->count() }} mesin terdaftar
             </p>
         </div>
 
         <a href="{{ route('machines.index') }}"
-            class="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+            class="inline-flex min-h-[44px] items-center text-xs font-medium text-cyan-300 hover:text-cyan-200">
             Kelola Mesin →
         </a>
     </div>
@@ -79,11 +76,18 @@
                         </div>
 
                         <div class="min-w-0">
-                            <h3 class="truncate text-sm font-semibold text-white">
-                                {{ $machine->machine_code }}
-                            </h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="truncate text-sm font-semibold text-white">
+                                    {{ $machine->machine_code }}
+                                </h3>
+                                @if ($machine->isAlwaysOnlineSimulator())
+                                    <span class="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
+                                        SIMULATOR
+                                    </span>
+                                @endif
+                            </div>
 
-                            <p class="mt-1 truncate text-xs text-slate-500">
+                            <p class="mt-1 truncate text-xs text-slate-400">
                                 {{ $machine->name }}
                             </p>
                         </div>
@@ -95,7 +99,7 @@
                 </div>
 
                 <div class="mt-4 border-t border-white/[0.06] pt-3">
-                    <p class="text-xs text-slate-500">Lokasi</p>
+                    <p class="text-xs text-slate-400">Lokasi</p>
                     <p class="mt-1 truncate text-sm text-slate-300">
                         {{ $machine->location ?: 'Belum ditentukan' }}
                     </p>
@@ -103,21 +107,21 @@
 
                 <div class="mt-4 grid grid-cols-3 gap-3">
                     <div class="rounded-xl bg-white/[0.025] p-3">
-                        <p class="text-[10px] text-slate-500">Slots</p>
+                        <p class="text-[10px] text-slate-400">Slots</p>
                         <p class="mt-1 text-lg font-semibold text-white">
                             {{ $machine->slots_count }}
                         </p>
                     </div>
 
                     <div class="rounded-xl bg-white/[0.025] p-3">
-                        <p class="text-[10px] text-slate-500">Stok fisik</p>
+                        <p class="text-[10px] text-slate-400">Stok fisik</p>
                         <p class="mt-1 text-lg font-semibold text-white">
                             {{ $totalStock }}
                         </p>
                     </div>
 
                     <div class="rounded-xl bg-white/[0.025] p-3">
-                        <p class="text-[10px] text-slate-500">Siap jual</p>
+                        <p class="text-[10px] text-slate-400">Siap jual</p>
                         <p class="mt-1 text-lg font-semibold text-cyan-300">
                             {{ $availableStock }}
                         </p>
@@ -125,7 +129,7 @@
                 </div>
 
                 <a href="{{ route('stock-slots.machine', ['machine' => $machine->id]) }}"
-                    class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+                    class="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
 
                     Kelola Slot & Stock
 
@@ -144,7 +148,7 @@
                         Belum ada mesin
                     </p>
 
-                    <p class="mt-1 text-xs text-slate-500">
+                    <p class="mt-1 text-xs text-slate-400">
                         Tambahkan mesin terlebih dahulu sebelum mengatur slot dan stok.
                     </p>
 
@@ -155,6 +159,7 @@
                 </div>
             </div>
         @endforelse
+    </div>
     </div>
 
 </div>

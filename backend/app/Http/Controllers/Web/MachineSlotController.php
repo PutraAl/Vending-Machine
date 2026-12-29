@@ -9,6 +9,7 @@ use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
 use App\Services\BatchInventoryService;
+use App\Services\MachinePresenceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,12 +20,15 @@ use Illuminate\Support\Facades\DB;
 class MachineSlotController extends Controller
 {
     public function __construct(
-        private readonly BatchInventoryService $batchInventoryService
+        private readonly BatchInventoryService $batchInventoryService,
+        private readonly MachinePresenceService $machinePresenceService
     ) {
     }
     // Halaman awal: pilih mesin.
     public function index(): View
     {
+        $this->machinePresenceService->syncStaleMachines();
+
         $machines = Machine::query()
             ->withCount('slots')
             ->with('slots')

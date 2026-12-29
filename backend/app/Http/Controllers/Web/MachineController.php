@@ -41,7 +41,11 @@ class MachineController extends Controller
         $data = $request->validated();
         $data['status'] = 'OFFLINE';
 
-        Machine::create($data);
+        $machine = Machine::create($data);
+
+        if ($machine->isAlwaysOnlineSimulator()) {
+            $this->machinePresenceService->syncMachine($machine);
+        }
 
         return redirect()
             ->route('machines.index')

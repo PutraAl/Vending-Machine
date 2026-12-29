@@ -7,6 +7,7 @@
 <div
     x-data="machineManager()"
     x-cloak
+    data-live-refresh="5000"
     class="space-y-6"
 >
 
@@ -14,15 +15,11 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 
         <div>
-            <div class="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">
-                Machine Management
-            </div>
-
-            <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">
+            <h1 class="text-2xl font-semibold tracking-tight text-white">
                 Machines
             </h1>
 
-            <p class="mt-1 text-sm text-slate-500">
+            <p class="mt-1 text-sm text-slate-400">
                 Kelola mesin vending yang terhubung dengan sistem.
             </p>
         </div>
@@ -66,7 +63,9 @@
 
 
     {{-- Table --}}
-    <div class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b111c]">
+    <div data-live-region="machines-table" class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b111c]">
+
+        <p class="border-b border-white/[0.05] px-4 py-2 text-xs text-slate-400 md:hidden">Geser tabel ke samping untuk melihat semua kolom.</p>
 
         <div class="overflow-x-auto">
 
@@ -74,7 +73,7 @@
 
                 <thead class="border-b border-white/[0.06] bg-white/[0.02]">
 
-                    <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-500">
+                    <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-400">
 
                         <th class="px-6 py-4">
                             Machine
@@ -149,11 +148,18 @@
 
                                     <div class="min-w-0">
 
-                                        <div class="font-semibold text-white">
-                                            {{ $machine->machine_code }}
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="font-semibold text-white">
+                                                {{ $machine->machine_code }}
+                                            </span>
+                                            @if ($machine->isAlwaysOnlineSimulator())
+                                                <span class="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
+                                                    SIMULATOR
+                                                </span>
+                                            @endif
                                         </div>
 
-                                        <div class="mt-1 text-xs text-slate-600">
+                                        <div class="mt-1 text-xs text-slate-400">
                                             {{ $machine->name }}
                                         </div>
 
@@ -171,15 +177,15 @@
                                         <span class="inline-flex rounded-lg border border-cyan-400/15 bg-cyan-400/[0.06] px-2 py-1 font-mono text-[11px] font-medium text-cyan-200">
                                             {{ $machine->device_uid }}
                                         </span>
-                                        <span class="text-[11px] text-slate-600">
+                                        <span class="text-[11px] text-slate-400">
                                             #{{ $machine->id }}
                                         </span>
                                     </div>
-                                    <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="flex flex-wrap items-center gap-2">
                                         <button
                                             type="button"
                                             @click='copyText(@json($machine->device_uid), "uid-{{ $machine->id }}")'
-                                            class="cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium transition"
+                                            class="min-h-[44px] sm:min-h-0 cursor-pointer rounded-md border px-2.5 py-1 text-[10px] font-medium transition"
                                             :class='copiedKey === "uid-{{ $machine->id }}" ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.08] hover:text-white"'
                                             title="Salin Device UID unik mesin ini (mis. DEV-01M...)"
                                             x-text='copiedKey === "uid-{{ $machine->id }}" ? "✓ UID Disalin" : "Copy UID"'
@@ -189,7 +195,7 @@
                                         <button
                                             type="button"
                                             @click='copyEnv(@json($machine->device_uid), {{ (int) $machine->id }}, "env-{{ $machine->id }}")'
-                                            class="cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium transition"
+                                            class="min-h-[44px] sm:min-h-0 cursor-pointer rounded-md border px-2.5 py-1 text-[10px] font-medium transition"
                                             :class='copiedKey === "env-{{ $machine->id }}" ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.08] hover:text-white"'
                                             title="Salin konfigurasi MQTT_DEVICE_UID & MQTT_MACHINE_ID untuk file simulator/.env"
                                             x-text='copiedKey === "env-{{ $machine->id }}" ? "✓ .env Disalin" : "Copy .env"'
@@ -199,7 +205,7 @@
                                         <a
                                             href="{{ route('customer.order.index', ['machine' => $machine->machine_code]) }}"
                                             target="_blank"
-                                            class="rounded-md border border-cyan-400/20 bg-cyan-400/[0.06] px-2 py-1 text-[10px] font-medium text-cyan-300 transition hover:bg-cyan-400/[0.12]"
+                                            class="inline-flex min-h-[44px] sm:min-h-0 items-center rounded-md border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-[10px] font-medium text-cyan-300 transition hover:bg-cyan-400/[0.12]"
                                             title="Buka halaman order customer untuk mesin ini"
                                         >
                                             Link Order
@@ -211,7 +217,7 @@
 
                             {{-- Location --}}
                             <td class="px-6 py-4 text-slate-400">
-                                {{ $machine->location ?: '—' }}
+                                {{ $machine->location ?: '-' }}
                             </td>
 
 
@@ -231,8 +237,10 @@
 
                                     </span>
 
-                                    <div class="text-[11px] text-slate-600">
-                                        @if ($machine->last_seen_at)
+                                    <div class="text-[11px] text-slate-400">
+                                        @if ($machine->isAlwaysOnlineSimulator())
+                                            Always online (mode simulator)
+                                        @elseif ($machine->last_seen_at)
                                             <span title="{{ $machine->last_seen_at->formatLocal('d M Y H:i:s') }} WIB">
                                                 Terakhir aktif {{ $machine->last_seen_at->diffForHumans() }} ({{ $machine->last_seen_at->formatLocal('H:i:s') }} WIB)
                                             </span>
@@ -273,7 +281,7 @@
                                     <button
                                         type="button"
                                         @click='openEdit(@json($machine))'
-                                        class="rounded-lg px-3 py-2 text-xs font-medium text-slate-300
+                                        class="min-h-[44px] sm:min-h-0 rounded-lg px-3 py-2 text-xs font-medium text-slate-300
                                                transition hover:bg-white/[0.05] hover:text-white"
                                     >
                                         Edit
@@ -282,7 +290,7 @@
                                     <button
                                         type="button"
                                         @click='openDelete(@json($machine))'
-                                        class="rounded-lg px-3 py-2 text-xs font-medium text-rose-400
+                                        class="min-h-[44px] sm:min-h-0 rounded-lg px-3 py-2 text-xs font-medium text-rose-400
                                                transition hover:bg-rose-400/[0.08]"
                                     >
                                         Delete
@@ -304,7 +312,7 @@
                                     Belum ada machine.
                                 </div>
 
-                                <div class="mt-1 text-xs text-slate-600">
+                                <div class="mt-1 text-xs text-slate-400">
                                     Tambahkan machine pertama untuk mulai mengatur vending machine.
                                 </div>
 
@@ -328,6 +336,10 @@
     ========================================================== --}}
     <div
         x-show="drawerOpen"
+        data-live-pause-modal
+        role="dialog"
+        aria-modal="true"
+        aria-label="Form mesin"
         class="fixed inset-0 z-[70]"
         @keydown.escape.window="closeDrawer()"
     >
@@ -360,7 +372,7 @@
                         x-text="drawerTitle"
                     ></div>
 
-                    <div class="mt-1 text-xs text-slate-600">
+                    <div class="mt-1 text-xs text-slate-400">
                         Kelola data machine
                     </div>
 
@@ -369,10 +381,11 @@
                 <button
                     type="button"
                     @click="closeDrawer()"
-                    class="flex h-9 w-9 items-center justify-center rounded-lg
-                           text-slate-500 transition hover:bg-white/[0.05] hover:text-white"
+                    aria-label="Tutup panel mesin"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg
+                           text-slate-400 transition hover:bg-white/[0.05] hover:text-white"
                 >
-                    ✕
+                    <span aria-hidden="true">✕</span>
                 </button>
 
             </div>
@@ -399,7 +412,7 @@
                     {{-- Machine Code --}}
                     <div>
 
-                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                             Machine Code
                         </label>
 
@@ -409,13 +422,13 @@
                             x-model="form.machine_code"
                             required
                             class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                   px-4 py-3 text-sm uppercase text-white outline-none
-                                   placeholder:text-slate-700
+                                   px-4 py-3 text-base sm:text-sm uppercase text-white outline-none
+                                   placeholder:text-slate-400
                                    focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                             placeholder="VM-001"
                         >
 
-                        <p class="mt-1.5 text-[11px] text-slate-600">
+                        <p class="mt-1.5 text-[11px] text-slate-400">
                             Kode unik yang mudah dibaca admin/customer. Default disarankan otomatis, tetap bisa diubah.
                         </p>
 
@@ -439,13 +452,13 @@
                                 Copy UID
                             </button>
                         </div>
-                        <p class="mt-2 break-all font-mono text-xs text-white" x-text="form.device_uid || '—'"></p>
-                        <p class="mt-1.5 text-[11px] text-slate-500">
+                        <p class="mt-2 break-all font-mono text-xs text-white" x-text="form.device_uid || '-'"></p>
+                        <p class="mt-1.5 text-[11px] text-slate-400">
                             Gunakan sebagai <span class="font-mono text-slate-300">MQTT_DEVICE_UID</span> di simulator/perangkat IoT. ID DB internal: <span class="font-mono text-slate-300" x-text="'#' + (form.id || '-')"></span>.
                         </p>
                     </div>
 
-                    <div x-show="formMethod === 'POST'" class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 text-[11px] leading-relaxed text-slate-500">
+                    <div x-show="formMethod === 'POST'" class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 text-[11px] leading-relaxed text-slate-400">
                         <span class="font-medium text-slate-300">Device UID</span> (<span class="font-mono">DEV-...</span>) akan dibuat otomatis dan unik saat mesin disimpan untuk digunakan oleh perangkat IoT/MQTT.
                     </div>
 
@@ -453,7 +466,7 @@
                     {{-- Name --}}
                     <div>
 
-                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                             Machine Name
                         </label>
 
@@ -463,8 +476,8 @@
                             x-model="form.name"
                             required
                             class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                   px-4 py-3 text-sm text-white outline-none
-                                   placeholder:text-slate-700
+                                   px-4 py-3 text-base sm:text-sm text-white outline-none
+                                   placeholder:text-slate-400
                                    focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                             placeholder="Vending Machine 01"
                         >
@@ -475,7 +488,7 @@
                     {{-- Location --}}
                     <div>
 
-                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                             Location
                         </label>
 
@@ -484,8 +497,8 @@
                             name="location"
                             x-model="form.location"
                             class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                   px-4 py-3 text-sm text-white outline-none
-                                   placeholder:text-slate-700
+                                   px-4 py-3 text-base sm:text-sm text-white outline-none
+                                   placeholder:text-slate-400
                                    focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                             placeholder="Gedung A - Lantai 2"
                         >
@@ -496,7 +509,7 @@
                     {{-- Status (Otomatis dari MQTT / Heartbeat) --}}
                     <div class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <span class="text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Status Koneksi
                             </span>
                             <span
@@ -509,7 +522,7 @@
                                 <span x-text="form.status || 'OFFLINE'"></span>
                             </span>
                         </div>
-                        <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+                        <p class="mt-2 text-[11px] leading-relaxed text-slate-400">
                             Status diatur otomatis oleh sinyal MQTT dari mesin/simulator. Mesin otomatis berubah ke <span class="font-semibold text-slate-300">OFFLINE</span> jika tidak mengirim pesan selama {{ $offlineTimeoutSeconds }} detik.
                         </p>
                     </div>
@@ -518,7 +531,7 @@
                     {{-- Temperature Threshold --}}
                     <div>
 
-                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                        <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                             Temperature Threshold
                         </label>
 
@@ -537,13 +550,13 @@
                                 placeholder="80"
                             >
 
-                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-600">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">
                                 °C
                             </span>
 
                         </div>
 
-                        <p class="mt-1.5 text-[11px] text-slate-600">
+                        <p class="mt-1.5 text-[11px] text-slate-400">
                             Batas suhu yang digunakan untuk mendeteksi kondisi abnormal mesin.
                         </p>
 
@@ -588,6 +601,10 @@
     ========================================================== --}}
     <div
         x-show="deleteOpen"
+        data-live-pause-modal
+        role="dialog"
+        aria-modal="true"
+        aria-label="Konfirmasi hapus mesin"
         class="fixed inset-0 z-[80] flex items-center justify-center p-4"
     >
 
@@ -607,7 +624,7 @@
                 Delete Machine?
             </h3>
 
-            <p class="mt-2 text-sm leading-6 text-slate-500">
+            <p class="mt-2 text-sm leading-6 text-slate-400">
                 Machine
                 <span
                     class="font-medium text-slate-300"

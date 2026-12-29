@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,7 +29,7 @@
                         required
                         autofocus
                         autocomplete="email"
-                        class="block w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+                        class="block w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
                         placeholder="you@example.com"
                     >
                     @error('email')
@@ -45,7 +45,7 @@
                         type="password"
                         required
                         autocomplete="current-password"
-                        class="block w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+                        class="block w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
                         placeholder="Enter your password"
                     >
                     @error('password')
@@ -53,7 +53,7 @@
                     @enderror
                 </div>
 
-                <label class="flex items-center gap-3 text-sm text-slate-400">
+                <label class="flex min-h-[44px] items-center gap-3 text-sm text-slate-400">
                     <input
                         name="remember"
                         type="checkbox"
@@ -64,7 +64,7 @@
                     Remember me
                 </label>
 
-                <button type="submit" class="w-full rounded-lg bg-cyan-400 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-300 focus:ring-offset-2 focus:ring-offset-slate-900">
+                <button type="submit" class="min-h-[44px] w-full rounded-lg bg-cyan-400 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-300 focus:ring-offset-2 focus:ring-offset-slate-900">
                     Sign in
                 </button>
             </form>

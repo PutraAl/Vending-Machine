@@ -19,15 +19,11 @@
         {{-- Header --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <div class="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">
-                    Administration
-                </div>
-
-                <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">
+                <h1 class="text-2xl font-semibold tracking-tight text-white">
                     Users
                 </h1>
 
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="mt-1 text-sm text-slate-400">
                     Kelola akun dan role pengguna dashboard.
                 </p>
             </div>
@@ -58,11 +54,13 @@
         {{-- Filter --}}
         <div class="rounded-2xl border border-white/[0.06] bg-[#0b111c] p-4">
             <form method="GET" action="{{ route('users.index') }}" class="flex flex-col gap-3 sm:flex-row">
-                <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama atau email..."
-                    class="min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                <label for="users-search" class="sr-only">Cari nama atau email</label>
+                <input id="users-search" type="text" name="search" value="{{ $search }}" placeholder="Cari nama atau email..."
+                    class="min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base sm:text-sm text-white placeholder:text-slate-400 outline-none focus:border-cyan-400/40">
 
-                <select name="role"
-                    class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                <label for="users-role" class="sr-only">Filter role</label>
+                <select id="users-role" name="role"
+                    class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-base sm:text-base sm:text-sm text-white focus:border-cyan-400/40">
                     <option value="">Semua role</option>
                     @foreach ($roles as $value => $label)
                         <option value="{{ $value }}" @selected($role === $value)>{{ $label }}</option>
@@ -70,12 +68,12 @@
                 </select>
 
                 <button type="submit"
-                    class="rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-300">
+                    class="min-h-[44px] rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-300">
                     Filter
                 </button>
 
                 <a href="{{ route('users.index') }}"
-                    class="rounded-xl border border-white/[0.08] px-5 py-3 text-center text-sm text-slate-300 hover:bg-white/[0.04]">
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/[0.08] px-5 py-3 text-center text-sm text-slate-300 hover:bg-white/[0.04]">
                     Reset
                 </a>
             </form>
@@ -85,13 +83,14 @@
         <div class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b111c]">
             <div class="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
                 <h2 class="text-sm font-semibold text-white">Daftar User</h2>
-                <span class="text-xs text-slate-500">{{ $users->total() }} user</span>
+                <span class="text-xs text-slate-400">{{ $users->total() }} user</span>
             </div>
 
+            <p class="border-b border-white/[0.05] px-4 py-2 text-xs text-slate-400 md:hidden">Geser tabel ke samping untuk melihat semua kolom.</p>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead class="border-b border-white/[0.06] bg-white/[0.02]">
-                        <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-500">
+                        <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                             <th class="px-6 py-4">User</th>
                             <th class="px-6 py-4">Role</th>
                             <th class="px-6 py-4">Dibuat</th>
@@ -118,7 +117,7 @@
                                             <span class="ml-2 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-slate-400">Anda</span>
                                         @endif
                                     </div>
-                                    <div class="mt-1 text-xs text-slate-500">{{ $user->email }}</div>
+                                    <div class="mt-1 text-xs text-slate-400">{{ $user->email }}</div>
                                 </td>
 
                                 <td class="px-6 py-4">
@@ -128,8 +127,8 @@
                                     </span>
                                 </td>
 
-                                <td class="px-6 py-4 text-slate-500">
-                                    {{ $user->created_at?->formatLocal('d M Y') ?? '—' }}
+                                <td class="px-6 py-4 text-slate-400">
+                                    {{ $user->created_at?->formatLocal('d M Y') ?? '-' }}
                                 </td>
 
                                 <td class="px-6 py-4">
@@ -169,7 +168,7 @@
         </div>
 
         {{-- Slide-over --}}
-        <div x-show="drawerOpen" class="fixed inset-0 z-[70]" @keydown.escape.window="closeDrawer()">
+        <div x-show="drawerOpen" role="dialog" aria-modal="true" aria-label="Form user" class="fixed inset-0 z-[70]" @keydown.escape.window="closeDrawer()">
             <div class="absolute inset-0 bg-black/60" @click="closeDrawer()"></div>
 
             <aside x-show="drawerOpen" x-transition:enter="transform transition ease-out duration-300"
@@ -180,12 +179,12 @@
                 <div class="flex h-[73px] shrink-0 items-center justify-between border-b border-white/[0.06] px-6">
                     <div>
                         <div class="text-sm font-semibold text-white" x-text="drawerTitle"></div>
-                        <div class="mt-1 text-xs text-slate-600">Kelola akun pengguna</div>
+                        <div class="mt-1 text-xs text-slate-400">Kelola akun pengguna</div>
                     </div>
 
-                    <button type="button" @click="closeDrawer()"
-                        class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/[0.05] hover:text-white">
-                        ✕
+                    <button type="button" @click="closeDrawer()" aria-label="Tutup panel user"
+                        class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
+                        <span aria-hidden="true">✕</span>
                     </button>
                 </div>
 
@@ -197,23 +196,23 @@
                         <input type="hidden" name="_user_id" :value="form.id">
 
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Nama</label>
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">Nama</label>
                             <input type="text" name="name" x-model="form.name" required
-                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
+                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base sm:text-sm text-white placeholder:text-slate-400 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Nama lengkap">
                         </div>
 
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Email</label>
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">Email</label>
                             <input type="email" name="email" x-model="form.email" required
-                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
+                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base sm:text-sm text-white placeholder:text-slate-400 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="nama@contoh.com">
                         </div>
 
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Role</label>
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">Role</label>
                             <select name="role" x-model="form.role" required
-                                class="w-full rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                                class="w-full rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-base sm:text-sm text-white focus:border-cyan-400/40">
                                 @foreach ($roles as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
@@ -221,23 +220,23 @@
                         </div>
 
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Password
-                                <span x-show="mode === 'edit'" class="normal-case tracking-normal text-slate-600">
+                                <span x-show="mode === 'edit'" class="normal-case tracking-normal text-slate-400">
                                     (kosongkan jika tidak diubah)
                                 </span>
                             </label>
                             <input type="password" name="password" :required="mode === 'create'" minlength="8"
                                 autocomplete="new-password"
-                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
+                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base sm:text-sm text-white placeholder:text-slate-400 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Minimal 8 karakter">
                         </div>
 
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Konfirmasi Password</label>
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">Konfirmasi Password</label>
                             <input type="password" name="password_confirmation" :required="mode === 'create'"
                                 autocomplete="new-password"
-                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
+                                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base sm:text-sm text-white placeholder:text-slate-400 focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Ulangi password">
                         </div>
 
@@ -271,7 +270,7 @@
         </div>
 
         {{-- Delete confirmation --}}
-        <div x-show="deleteOpen" class="fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div x-show="deleteOpen" role="dialog" aria-modal="true" aria-label="Konfirmasi hapus user" class="fixed inset-0 z-[80] flex items-center justify-center p-4">
             <div class="absolute inset-0 bg-black/70" @click="deleteOpen = false"></div>
 
             <div class="relative w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#0b111c] p-6 shadow-2xl">
@@ -279,7 +278,7 @@
 
                 <h3 class="mt-4 text-lg font-semibold text-white">Delete User?</h3>
 
-                <p class="mt-2 text-sm leading-6 text-slate-500">
+                <p class="mt-2 text-sm leading-6 text-slate-400">
                     Akun
                     <span class="font-medium text-slate-300" x-text="deleteName"></span>
                     akan dihapus dan tidak dapat login lagi.

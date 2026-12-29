@@ -12,7 +12,7 @@
 
     $fmtRemaining = function (?int $seconds): string {
         if ($seconds === null) {
-            return '—';
+            return '-';
         }
 
         $abs = abs($seconds);
@@ -26,11 +26,10 @@
     };
 @endphp
 
-<div class="space-y-6">
+<div data-live-refresh="5000" class="space-y-6">
     <div>
-        <p class="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">Monitoring</p>
-        <h1 class="mt-2 text-2xl font-semibold text-white">Machine Reports</h1>
-        <p class="mt-1 text-sm text-slate-500">
+        <h1 class="text-2xl font-semibold text-white">Machine Reports</h1>
+        <p class="mt-1 text-sm text-slate-400">
             Riwayat alert, riwayat restok, dan masa simpan produk per mesin.
         </p>
     </div>
@@ -46,25 +45,28 @@
                 class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <input type="hidden" name="tab" value="{{ $tab }}">
 
-                <select name="machine_id" onchange="this.form.submit()"
-                    class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                <label for="reports-machine" class="sr-only">Pilih mesin</label>
+                <select id="reports-machine" name="machine_id" onchange="this.form.submit()"
+                    class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-base sm:text-sm text-white outline-none focus:border-cyan-400/40">
                     @foreach ($machines as $m)
                         <option value="{{ $m->id }}" @selected($m->id === $machine->id)>
-                            #{{ $m->id }} — {{ $m->machine_code }} ({{ $m->name }})
+                            #{{ $m->id }} · {{ $m->machine_code }} ({{ $m->name }})
                         </option>
                     @endforeach
                 </select>
 
                 @if ($tab === 'alerts')
-                    <select name="status"
-                        class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                    <label for="reports-alert-status" class="sr-only">Filter status alert</label>
+                    <select id="reports-alert-status" name="status"
+                        class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-base sm:text-sm text-white outline-none focus:border-cyan-400/40">
                         <option value="">Semua status</option>
                         <option value="unresolved" @selected($status === 'unresolved')>Unresolved</option>
                         <option value="resolved" @selected($status === 'resolved')>Resolved</option>
                     </select>
                 @else
-                    <select name="slot_id"
-                        class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                    <label for="reports-slot" class="sr-only">Filter slot</label>
+                    <select id="reports-slot" name="slot_id"
+                        class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-base sm:text-sm text-white outline-none focus:border-cyan-400/40">
                         <option value="">Semua slot</option>
                         @foreach ($slots as $slot)
                             <option value="{{ $slot->id }}" @selected((int) $slotId === $slot->id)>
@@ -75,8 +77,9 @@
                 @endif
 
                 @if ($tab === 'shelf-life')
-                    <select name="status"
-                        class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40">
+                    <label for="reports-shelf-status" class="sr-only">Filter status masa simpan</label>
+                    <select id="reports-shelf-status" name="status"
+                        class="rounded-xl border border-white/[0.08] bg-[#0e1520] px-4 py-3 text-base sm:text-sm text-white outline-none focus:border-cyan-400/40">
                         <option value="">Semua status</option>
                         <option value="safe" @selected($status === 'safe')>Aman</option>
                         <option value="near_expiry" @selected($status === 'near_expiry')>Mendekati batas</option>
@@ -89,11 +92,11 @@
 
                 <div class="flex gap-2">
                     <button type="submit"
-                        class="flex-1 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-300">
+                        class="min-h-[44px] flex-1 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-300">
                         Filter
                     </button>
                     <a href="{{ route('machine-reports.index', ['machine_id' => $machine->id, 'tab' => $tab]) }}"
-                        class="rounded-xl border border-white/[0.08] px-4 py-3 text-sm text-slate-300 hover:bg-white/[0.04]">
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/[0.08] px-4 py-3 text-sm text-slate-300 hover:bg-white/[0.04]">
                         Reset
                     </a>
                 </div>
@@ -104,22 +107,23 @@
         <div class="flex gap-2 overflow-x-auto">
             @foreach ($tabs as $t)
                 <a href="{{ route('machine-reports.index', ['machine_id' => $machine->id, 'tab' => $t]) }}"
-                    class="whitespace-nowrap rounded-xl px-4 py-2.5 text-sm transition
+                    class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-4 py-2.5 text-sm transition
                         {{ $t === $tab
                             ? 'bg-cyan-400/[0.08] text-cyan-300 ring-1 ring-cyan-400/15'
-                            : 'text-slate-500 hover:bg-white/[0.03] hover:text-white' }}">
+                            : 'text-slate-400 hover:bg-white/[0.03] hover:text-white' }}">
                     {{ $tabLabels[$t] }}
                 </a>
             @endforeach
         </div>
 
-        <div class="panel overflow-hidden rounded-2xl">
+        <div data-live-region="machine-reports-table" class="panel overflow-hidden rounded-2xl">
+            <p class="border-b border-white/[0.05] px-4 py-2 text-xs text-slate-400 md:hidden">Geser tabel ke samping untuk melihat semua kolom.</p>
             <div class="overflow-x-auto">
                 {{-- ================= ALERTS ================= --}}
                 @if ($tab === 'alerts')
                     <table class="min-w-full text-left text-sm">
                         <thead class="border-b border-white/[0.06] bg-white/[0.02]">
-                            <tr class="text-[10px] uppercase tracking-wider text-slate-500">
+                            <tr class="text-[10px] uppercase tracking-wider text-slate-400">
                                 <th class="px-5 py-4">Tipe</th>
                                 <th class="px-5 py-4">Pesan</th>
                                 <th class="px-5 py-4">Severity</th>
@@ -135,10 +139,10 @@
                                     <td class="max-w-sm break-words px-5 py-4 text-xs text-slate-400">{{ $alert->message }}</td>
                                     <td class="px-5 py-4 text-xs text-slate-300">{{ strtoupper($alert->severity) }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $alert->created_at ? $alert->created_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
+                                        {{ $alert->created_at ? $alert->created_at->formatLocal('d M Y H:i:s') . ' WIB' : '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $alert->resolved_at ? $alert->resolved_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
+                                        {{ $alert->resolved_at ? $alert->resolved_at->formatLocal('d M Y H:i:s') . ' WIB' : '-' }}
                                     </td>
                                     <td class="px-5 py-4">
                                         @if ($alert->resolved_at)
@@ -158,7 +162,7 @@
                 @elseif ($tab === 'restocks')
                     <table class="min-w-full text-left text-sm">
                         <thead class="border-b border-white/[0.06] bg-white/[0.02]">
-                            <tr class="text-[10px] uppercase tracking-wider text-slate-500">
+                            <tr class="text-[10px] uppercase tracking-wider text-slate-400">
                                 <th class="px-5 py-4">Produk</th>
                                 <th class="px-5 py-4">Slot</th>
                                 <th class="px-5 py-4">Jumlah</th>
@@ -170,16 +174,16 @@
                         <tbody class="divide-y divide-white/[0.05]">
                             @forelse ($restocks as $restock)
                                 <tr class="hover:bg-white/[0.02]">
-                                    <td class="px-5 py-4 font-semibold text-white">{{ $restock->product?->name ?? '—' }}</td>
+                                    <td class="px-5 py-4 font-semibold text-white">{{ $restock->product?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-slate-300">
-                                        {{ $restock->slot?->slot_code ?? '—' }}
-                                        <span class="text-xs text-slate-600">(id {{ $restock->slot_id }})</span>
+                                        {{ $restock->slot?->slot_code ?? '-' }}
+                                        <span class="text-xs text-slate-400">(id {{ $restock->slot_id }})</span>
                                     </td>
                                     <td class="px-5 py-4 text-slate-300">{{ number_format($restock->quantity_added) }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $restock->filled_at ? $restock->filled_at->formatLocal('d M Y H:i:s') . ' WIB' : '—' }}
+                                        {{ $restock->filled_at ? $restock->filled_at->formatLocal('d M Y H:i:s') . ' WIB' : '-' }}
                                     </td>
-                                    <td class="px-5 py-4 text-xs text-slate-400">{{ $restock->performer?->name ?? '—' }}</td>
+                                    <td class="px-5 py-4 text-xs text-slate-400">{{ $restock->performer?->name ?? '-' }}</td>
                                     <td class="px-5 py-4">
                                         <span class="inline-flex rounded-full bg-emerald-400/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
                                             {{ strtoupper($restock->restock_status) }}
@@ -196,7 +200,7 @@
                 @else
                     <table class="min-w-full text-left text-sm">
                         <thead class="border-b border-white/[0.06] bg-white/[0.02]">
-                            <tr class="text-[10px] uppercase tracking-wider text-slate-500">
+                            <tr class="text-[10px] uppercase tracking-wider text-slate-400">
                                 <th class="px-5 py-4">Slot / Produk</th>
                                 <th class="px-5 py-4">Sisa Stok</th>
                                 <th class="px-5 py-4">Diisi</th>
@@ -218,18 +222,18 @@
                                 @endphp
                                 <tr class="hover:bg-white/[0.02]">
                                     <td class="px-5 py-4">
-                                        <p class="font-semibold text-white">{{ $batch->slot?->slot_code ?? '—' }}</p>
-                                        <p class="mt-1 text-xs text-slate-500">{{ $batch->product?->name ?? '—' }}</p>
+                                        <p class="font-semibold text-white">{{ $batch->slot?->slot_code ?? '-' }}</p>
+                                        <p class="mt-1 text-xs text-slate-400">{{ $batch->product?->name ?? '-' }}</p>
                                     </td>
                                     <td class="px-5 py-4 text-slate-300">{{ number_format($batch->quantity_remaining) }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $batch->filled_at ? $batch->filled_at->formatLocal('d M Y H:i') . ' WIB' : '—' }}
+                                        {{ $batch->filled_at ? $batch->filled_at->formatLocal('d M Y H:i') . ' WIB' : '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $batch->shelf_life_minutes ? $batch->shelf_life_minutes . ' menit' : '—' }}
+                                        {{ $batch->shelf_life_minutes ? $batch->shelf_life_minutes . ' menit' : '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
-                                        {{ $batch->expires_at ? $batch->expires_at->formatLocal('d M Y H:i') . ' WIB' : '—' }}
+                                        {{ $batch->expires_at ? $batch->expires_at->formatLocal('d M Y H:i') . ' WIB' : '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-300">
                                         {{ $fmtRemaining($batch->remaining_seconds) }}
