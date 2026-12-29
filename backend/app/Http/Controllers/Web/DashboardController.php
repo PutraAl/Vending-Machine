@@ -7,22 +7,27 @@ use App\Models\Dispense;
 use App\Models\Machine;
 use App\Models\MachineError;
 use App\Models\MachineSlot;
+use App\Models\MachineSlotBatch;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\DispenseService;
 use App\Services\MachinePresenceService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 
 class DashboardController extends Controller
 {
     public function __construct(
-        private readonly MachinePresenceService $machinePresenceService
+        private readonly MachinePresenceService $machinePresenceService,
+        private readonly DispenseService $dispenseService
     ) {
     }
 
     public function index()
     {
         $this->machinePresenceService->syncStaleMachines();
+        $this->dispenseService->advancePendingSimulatorDispenses();
 
         $totalProducts = Product::count();
 
@@ -38,6 +43,15 @@ class DashboardController extends Controller
             'status',
             'DISPENSING'
         )->count();
+
+        $unresolvedErrorsCount = MachineError::whereNull('resolved_at')->count();
+
+        $expiredBatchesCount = MachineSlotBatch::query()
+            ->whereIn('restock_status', ['COMPLETED', 'OPENING_BALANCE'])
+            ->where('quantity_remaining', '>', 0)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->count();
 
         $machines = Machine::with([
             'latestTelemetry',
@@ -110,9 +124,17 @@ class DashboardController extends Controller
 
 
 
-        // Jika halaman dan query dashboard berhasil, backend dan database aktif.
-        $backendHealth = 'ONLINE';
-        $databaseHealth = 'ONLINE';
+        // Runtime backend aktual dan pengecekan database nyata.
+        $backendHealth = 'PHP ' . PHP_VERSION;
+
+        try {
+            $dbStartedAt = microtime(true);
+            DB::select('SELECT 1');
+            $dbMs = (int) round((microtime(true) - $dbStartedAt) * 1000);
+            $databaseHealth = "ONLINE ({$dbMs} ms)";
+        } catch (\Throwable) {
+            $databaseHealth = 'UNREACHABLE';
+        }
 
         // Periksa apakah endpoint TCP broker MQTT dapat dijangkau.
         // Hasil disimpan sebentar agar tidak menguji koneksi setiap page load.
@@ -168,6 +190,8 @@ class DashboardController extends Controller
             'temperatureStaleSeconds',
             'ordersToday',
             'activeDispensing',
+            'unresolvedErrorsCount',
+            'expiredBatchesCount',
             'machines',
             'lowStockSlots',
             'recentActivities',

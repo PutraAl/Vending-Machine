@@ -10,15 +10,11 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 
             <div>
-                <div class="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">
-                    Product Management
-                </div>
-
-                <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">
+                <h1 class="text-2xl font-semibold tracking-tight text-white">
                     Products
                 </h1>
 
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="mt-1 text-sm text-slate-400">
                     Kelola produk yang tersedia pada vending machine.
                 </p>
             </div>
@@ -54,13 +50,15 @@
         {{-- Product Table --}}
         <div class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b111c]">
 
+            <p class="border-b border-white/[0.05] px-4 py-2 text-xs text-slate-400 md:hidden">Geser tabel ke samping untuk melihat semua kolom.</p>
+
             <div class="overflow-x-auto">
 
                 <table class="min-w-full text-sm">
 
                     <thead class="border-b border-white/[0.06] bg-white/[0.02]">
 
-                        <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-500">
+                        <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-400">
 
                             <th class="px-6 py-4">
                                 Product
@@ -104,6 +102,7 @@
                                             @if ($product->image)
 
                                                 <img src="{{ $product->image }}" alt="{{ $product->name }}"
+                                                    width="44" height="44" loading="lazy"
                                                     class="h-full w-full object-cover">
 
                                             @else
@@ -129,7 +128,7 @@
                                                 {{ $product->name }}
                                             </div>
 
-                                            <div class="mt-1 max-w-xs truncate text-xs text-slate-600">
+                                            <div class="mt-1 max-w-xs truncate text-xs text-slate-400">
                                                 {{ $product->description ?: 'Tidak ada deskripsi' }}
                                             </div>
 
@@ -144,7 +143,7 @@
                                 <td class="px-6 py-4">
 
                                     <span class="rounded-lg bg-white/[0.04] px-2.5 py-1 text-xs text-slate-300">
-                                        {{ $product->category?->name ?? '—' }}
+                                        {{ $product->category?->name ?? '-' }}
                                     </span>
 
                                 </td>
@@ -199,12 +198,12 @@
 
                                     <div class="flex justify-end gap-2">
 
-                                        <button type="button" @click='openEdit(@json($product))' class="rounded-lg px-3 py-2 text-xs font-medium text-slate-300
+                                        <button type="button" @click='openEdit(@json($product))' class="min-h-[44px] sm:min-h-0 rounded-lg px-3 py-2 text-xs font-medium text-slate-300
                                                                        transition hover:bg-white/[0.05] hover:text-white">
                                             Edit
                                         </button>
 
-                                        <button type="button" @click='openDelete(@json($product))' class="rounded-lg px-3 py-2 text-xs font-medium text-rose-400
+                                        <button type="button" @click='openDelete(@json($product))' class="min-h-[44px] sm:min-h-0 rounded-lg px-3 py-2 text-xs font-medium text-rose-400
                                                                        transition hover:bg-rose-400/[0.08]">
                                             Delete
                                         </button>
@@ -225,7 +224,7 @@
                                         Belum ada product.
                                     </div>
 
-                                    <div class="mt-1 text-xs text-slate-600">
+                                    <div class="mt-1 text-xs text-slate-400">
                                         Tambahkan product pertama untuk mulai mengelola produk.
                                     </div>
 
@@ -247,7 +246,7 @@
         {{-- =========================================================
         PRODUCT SLIDE-OVER
         ========================================================== --}}
-        <div x-show="drawerOpen" class="fixed inset-0 z-[70]" @keydown.escape.window="closeDrawer()">
+        <div x-show="drawerOpen" role="dialog" aria-modal="true" aria-label="Form produk" class="fixed inset-0 z-[70]" @keydown.escape.window="closeDrawer()">
 
             {{-- Overlay --}}
             <div class="absolute inset-0 bg-black/60" @click="closeDrawer()"></div>
@@ -267,15 +266,15 @@
 
                         <div class="text-sm font-semibold text-white" x-text="drawerTitle"></div>
 
-                        <div class="mt-1 text-xs text-slate-600">
+                        <div class="mt-1 text-xs text-slate-400">
                             Kelola data product
                         </div>
 
                     </div>
 
-                    <button type="button" @click="closeDrawer()" class="flex h-9 w-9 items-center justify-center rounded-lg
-                                       text-slate-500 transition hover:bg-white/[0.05] hover:text-white">
-                        ✕
+                    <button type="button" @click="closeDrawer()" aria-label="Tutup panel produk" class="flex h-11 w-11 items-center justify-center rounded-lg
+                                       text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
+                        <span aria-hidden="true">✕</span>
                     </button>
 
                 </div>
@@ -294,13 +293,13 @@
                         {{-- Product Name --}}
                         <div>
 
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Product Name
                             </label>
 
                             <input type="text" name="name" x-model="form.name" required class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                               px-4 py-3 text-sm text-white outline-none
-                                               placeholder:text-slate-700
+                                               px-4 py-3 text-base sm:text-sm text-white outline-none
+                                               placeholder:text-slate-400
                                                focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Contoh: Nasi Ayam">
 
@@ -310,12 +309,12 @@
                         {{-- Category --}}
                         <div>
 
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Category
                             </label>
 
                             <select name="category_id" x-model="form.category_id" required class="w-full rounded-xl border border-white/[0.08] bg-[#0e1520]
-                                               px-4 py-3 text-sm text-white outline-none
+                                               px-4 py-3 text-base sm:text-sm text-white outline-none
                                                focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10">
 
                                 <option value="">
@@ -338,18 +337,18 @@
                         {{-- Price --}}
                         <div>
 
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Price
                             </label>
 
                             <div class="relative">
 
-                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-600">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">
                                     Rp
                                 </span>
 
                                 <input type="number" name="price" x-model="form.price" required min="0" step="0.01" class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                                   py-3 pl-11 pr-4 text-sm text-white outline-none
+                                                   py-3 pl-11 pr-4 text-base sm:text-sm text-white outline-none
                                                    focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                     placeholder="15000">
 
@@ -361,13 +360,13 @@
                         {{-- Description --}}
                         <div>
 
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Description
                             </label>
 
                             <textarea name="description" x-model="form.description" rows="4" class="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                               px-4 py-3 text-sm text-white outline-none
-                                               placeholder:text-slate-700
+                                               px-4 py-3 text-base sm:text-sm text-white outline-none
+                                               placeholder:text-slate-400
                                                focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Deskripsi product..."></textarea>
 
@@ -377,17 +376,17 @@
                         {{-- Image URL --}}
                         <div>
 
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Image URL
                             </label>
 
                             <input type="url" name="image" x-model="form.image" class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                               px-4 py-3 text-sm text-white outline-none
-                                               placeholder:text-slate-700
+                                               px-4 py-3 text-base sm:text-sm text-white outline-none
+                                               placeholder:text-slate-400
                                                focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="https://...">
 
-                            <p class="mt-1.5 text-[11px] text-slate-600">
+                            <p class="mt-1.5 text-[11px] text-slate-400">
                                 Untuk sementara gunakan URL gambar.
                             </p>
 
@@ -409,7 +408,7 @@
                                         Product active
                                     </div>
 
-                                    <div class="mt-0.5 text-xs text-slate-600">
+                                    <div class="mt-0.5 text-xs text-slate-400">
                                         Product dapat ditampilkan dan digunakan.
                                     </div>
 
@@ -475,7 +474,7 @@
         {{-- =========================================================
         DELETE CONFIRMATION
         ========================================================== --}}
-        <div x-show="deleteOpen" class="fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div x-show="deleteOpen" role="dialog" aria-modal="true" aria-label="Konfirmasi hapus produk" class="fixed inset-0 z-[80] flex items-center justify-center p-4">
 
             <div class="absolute inset-0 bg-black/70" @click="deleteOpen = false"></div>
 
@@ -490,7 +489,7 @@
                     Delete Product?
                 </h3>
 
-                <p class="mt-2 text-sm leading-6 text-slate-500">
+                <p class="mt-2 text-sm leading-6 text-slate-400">
                     Product
                     <span class="font-medium text-slate-300" x-text="deleteProductName"></span>
                     akan dihapus.

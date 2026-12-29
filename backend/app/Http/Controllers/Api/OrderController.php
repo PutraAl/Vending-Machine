@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateOrderRequest;
 use App\Models\Order;
+use App\Services\DispenseService;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use Illuminate\Http\Request;
 class OrderController extends Controller
 {
     public function __construct(
-        private readonly OrderService $orderService
+        private readonly OrderService $orderService,
+        private readonly DispenseService $dispenseService
     ) {
     }
 
@@ -77,12 +79,14 @@ class OrderController extends Controller
 
     public function show(Order $order): JsonResponse
     {
-        $order->load([
+        $order->load('machine');
+        $this->dispenseService->advanceSimulatorDispensesForOrder($order);
+        $order = $order->fresh([
             'machine',
             'items.product',
             'items.slot',
             'dispenses',
-        ]);
+        ]) ?? $order;
 
         return response()->json([
             'success' => true,

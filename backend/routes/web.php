@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\MachineController;
 use App\Http\Controllers\Web\MachineErrorController;
 use App\Http\Controllers\Web\MachineReportController;
 use App\Http\Controllers\Web\MachineSlotController;
+use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\OrderController;
 use App\Http\Controllers\Web\ProductController;
 use App\Http\Controllers\Web\TelemetryController;
@@ -45,6 +46,9 @@ Route::middleware('auth')->group(function (): void {
     // ========== SEMUA ROLE YANG LOGIN ==========
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
+
+    Route::get('/notifications/feed', [NotificationController::class, 'index'])
+        ->name('notifications.feed');
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');

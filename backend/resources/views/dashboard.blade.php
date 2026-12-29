@@ -4,6 +4,8 @@
 
 @section('content')
 
+    <div data-live-refresh="5000" data-live-region="dashboard-content">
+
     {{-- Hero --}}
     <section class="mb-7">
 
@@ -11,7 +13,7 @@
 
             <div>
 
-                <div class="flex items-center gap-2 text-[11px] text-slate-600">
+                <div class="flex items-center gap-2 text-[11px] text-slate-400">
                     <span>VendingOS</span>
                     <span>/</span>
                     <span class="text-slate-400">Dashboard</span>
@@ -31,7 +33,7 @@
                     {{ $greeting }}, {{ auth()->user()->name }}.
                 </h2>
 
-                <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
                     Monitor machines, telemetry, stock, orders, and dispensing activity
                     from one central control center.
                 </p>
@@ -40,9 +42,16 @@
 
 
             {{-- System status --}}
-            <div class="flex items-center gap-2 rounded-full border border-emerald-400/10 bg-emerald-400/[0.04] px-3 py-2">
+            @php
+                [$statusPillClass, $statusDotClass] = match ($mqttHealth) {
+                    'TCP REACHABLE' => ['border-emerald-400/20 bg-emerald-400/[0.06]', 'bg-emerald-400 status-pulse'],
+                    'NOT CONFIGURED' => ['border-amber-400/20 bg-amber-400/[0.06]', 'bg-amber-400'],
+                    default => ['border-rose-400/20 bg-rose-400/[0.06]', 'bg-rose-400'],
+                };
+            @endphp
+            <div class="flex items-center gap-2 rounded-full border px-3 py-2 {{ $statusPillClass }}">
 
-                <span class="status-pulse h-2 w-2 rounded-full bg-emerald-400"></span>
+                <span class="h-2 w-2 rounded-full {{ $statusDotClass }}"></span>
 
                 <span class="text-xs font-medium {{ $systemStatusClass }}">
                     {{ $systemStatus }}
@@ -54,69 +63,52 @@
     </section>
 
 
-    {{-- Statistic Cards --}}
-    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    {{-- Statistic Cards (Operational Hierarchy) --}}
+    @php
+        $urgentAttentionCount = $unresolvedErrorsCount + $expiredBatchesCount;
+        $attentionBorderClass = match (true) {
+            $unresolvedErrorsCount > 0 => 'border-rose-400/25',
+            $expiredBatchesCount > 0 => 'border-amber-400/25',
+            default => '',
+        };
+        $attentionValueClass = match (true) {
+            $unresolvedErrorsCount > 0 => 'text-rose-300',
+            $expiredBatchesCount > 0 => 'text-amber-300',
+            default => 'text-emerald-300',
+        };
+        $attentionIconClass = match (true) {
+            $unresolvedErrorsCount > 0 => 'bg-rose-400/10 text-rose-300',
+            $expiredBatchesCount > 0 => 'bg-amber-400/10 text-amber-300',
+            default => 'bg-emerald-400/10 text-emerald-300',
+        };
+    @endphp
+    <section class="grid gap-4 lg:grid-cols-12">
 
-        {{-- Products --}}
-        <div class="panel panel-hover rounded-2xl p-5">
+        {{-- Primary: Machines & Live Dispensing --}}
+        <div class="panel rounded-2xl p-5 lg:col-span-5">
 
-            <div class="flex items-start justify-between">
-
-                <div>
-
-                    <p class="text-xs font-medium text-slate-500">
-                        Total Products
-                    </p>
-
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-white">
-                        {{ number_format($totalProducts) }}
-                    </p>
-
-                    <p class="mt-2 text-[11px] text-slate-600">
-                        Registered in catalog
-                    </p>
-
-                </div>
-
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/[0.08] text-cyan-300">
-
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                        class="h-5 w-5" stroke-width="1.8">
-                        <path stroke-linecap="round" d="M4 6h16v12H4z" />
-                        <path stroke-linecap="round" d="M8 10h8M8 14h5" />
-                    </svg>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        {{-- Machines --}}
-        <div class="panel panel-hover rounded-2xl p-5">
-
-            <div class="flex items-start justify-between">
+            <div class="flex items-start justify-between gap-4">
 
                 <div>
 
-                    <p class="text-xs font-medium text-slate-500">
+                    <p class="text-xs font-medium text-slate-400">
                         Machines
                     </p>
 
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-white">
-                        {{ number_format($totalMachines) }}
+                    <p class="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-white">
+                        {{ number_format($onlineMachines) }}
+                        <span class="text-lg font-normal text-slate-400">/ {{ number_format($totalMachines) }}</span>
                     </p>
 
-                    <p class="mt-2 text-[11px] text-slate-600">
+                    <p class="mt-2 text-xs text-slate-400">
                         {{ $onlineMachines }} online · {{ $offlineMachines }} offline
                     </p>
 
                 </div>
 
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/[0.08] text-emerald-300">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/[0.08] text-emerald-300">
 
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="h-5 w-5" stroke-width="1.8">
                         <rect x="5" y="3" width="14" height="18" rx="2" />
                         <path stroke-linecap="round" d="M8 8h8M8 12h8M8 16h4" />
@@ -126,71 +118,101 @@
 
             </div>
 
+            <div class="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
+                <span class="text-xs text-slate-400">Active Dispensing</span>
+                <span class="text-sm font-semibold tabular-nums {{ $activeDispensing > 0 ? 'text-amber-300' : 'text-slate-200' }}">
+                    {{ number_format($activeDispensing) }} sedang berjalan
+                </span>
+            </div>
+
         </div>
 
 
-        {{-- Orders --}}
-        <div class="panel panel-hover rounded-2xl p-5">
+        {{-- Urgent: Perlu Tindakan --}}
+        <div class="panel rounded-2xl p-5 lg:col-span-4 {{ $attentionBorderClass }}">
 
-            <div class="flex items-start justify-between">
+            <div class="flex items-start justify-between gap-4">
 
                 <div>
 
-                    <p class="text-xs font-medium text-slate-500">
-                        Orders Today
+                    <p class="text-xs font-medium text-slate-400">
+                        Perlu Tindakan
                     </p>
 
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-white">
-                        {{ number_format($ordersToday) }}
-                    </p>
-
-                    <p class="mt-2 text-[11px] text-slate-600">
-                        Completed and active
+                    <p class="mt-3 text-3xl font-semibold tabular-nums tracking-tight {{ $attentionValueClass }}">
+                        {{ number_format($urgentAttentionCount) }}
                     </p>
 
                 </div>
 
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-400/[0.08] text-violet-300">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $attentionIconClass }}">
 
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="h-5 w-5" stroke-width="1.8">
-                        <path stroke-linecap="round" d="M6 4h12v16H6z" />
-                        <path stroke-linecap="round" d="M9 8h6M9 12h6M9 16h4" />
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 9v3.5m0 3.5h.01M10.3 4.8 2.9 17.5a2 2 0 0 0 1.73 3h14.74a2 2 0 0 0 1.73-3L13.7 4.8a2 2 0 0 0-3.4 0Z" />
                     </svg>
 
                 </div>
 
             </div>
 
+            @if ($urgentAttentionCount === 0)
+                <p class="mt-3 border-t border-white/[0.06] pt-3 text-xs text-slate-400">
+                    Semua mesin dan batch terpantau normal
+                </p>
+            @else
+                <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/[0.06] pt-3 text-xs">
+                    @if (auth()->user()->hasRole('admin', 'technician'))
+                        <a href="{{ route('machine-errors.index', ['resolution' => 'open']) }}"
+                            class="inline-flex min-h-[44px] items-center font-medium text-cyan-300 transition hover:text-cyan-200 sm:min-h-0">
+                            {{ number_format($unresolvedErrorsCount) }} error terbuka
+                        </a>
+                    @else
+                        <span class="text-slate-300">{{ number_format($unresolvedErrorsCount) }} error terbuka</span>
+                    @endif
+
+                    @if (auth()->user()->hasRole('admin', 'operator', 'technician'))
+                        <a href="{{ route('machine-reports.index', ['tab' => 'shelf-life']) }}"
+                            class="inline-flex min-h-[44px] items-center font-medium text-cyan-300 transition hover:text-cyan-200 sm:min-h-0">
+                            {{ number_format($expiredBatchesCount) }} batch kedaluwarsa
+                        </a>
+                    @else
+                        <span class="text-slate-300">{{ number_format($expiredBatchesCount) }} batch kedaluwarsa</span>
+                    @endif
+                </div>
+            @endif
+
         </div>
 
 
-        {{-- Active Dispensing --}}
-        <div class="panel panel-hover rounded-2xl p-5">
+        {{-- Orders Today (with demoted catalog count) --}}
+        <div class="panel rounded-2xl p-5 lg:col-span-3">
 
-            <div class="flex items-start justify-between">
+            <div class="flex items-start justify-between gap-4">
 
                 <div>
 
-                    <p class="text-xs font-medium text-slate-500">
-                        Active Dispensing
+                    <p class="text-xs font-medium text-slate-400">
+                        Orders Today
                     </p>
 
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-white">
-                        {{ number_format($activeDispensing) }}
+                    <p class="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-white">
+                        {{ number_format($ordersToday) }}
                     </p>
 
-                    <p class="mt-2 text-[11px] text-slate-600">
-                        Machines currently dispensing
+                    <p class="mt-2 text-xs text-slate-400">
+                        {{ number_format($totalProducts) }} produk di katalog
                     </p>
 
                 </div>
 
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/[0.08] text-amber-300">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-400/[0.08] text-violet-300">
 
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="h-5 w-5" stroke-width="1.8">
-                        <path stroke-linecap="round" d="M12 3v18M5 8h14M5 16h14" />
+                        <path stroke-linecap="round" d="M6 4h12v16H6z" />
+                        <path stroke-linecap="round" d="M9 8h6M9 12h6M9 16h4" />
                     </svg>
 
                 </div>
@@ -212,17 +234,11 @@
 
                 <div>
 
-                    <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-white">
+                        Machine Overview
+                    </h3>
 
-                        <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-
-                        <h3 class="text-sm font-semibold text-white">
-                            Machine Overview
-                        </h3>
-
-                    </div>
-
-                    <p class="mt-1 text-xs text-slate-600">
+                    <p class="mt-1 text-xs text-slate-400">
                         Current machine health and operating state.
                     </p>
 
@@ -237,7 +253,6 @@
 
             <div class="grid gap-4 p-5 md:grid-cols-2">
 
-                <div class="space-y-3">
                     @forelse ($machines as $machine)
                         @php
                             $telemetry = $machine->latestTelemetry;
@@ -264,7 +279,13 @@
                                 default => 'bg-rose-400/10 text-rose-300 ring-rose-400/20',
                             };
 
+                            $isSimulator = $machine->isAlwaysOnlineSimulator();
                             $temperature = $temperatureTelemetry?->temperature;
+
+                            if ($isSimulator && ($temperature === null || ! $temperatureIsFresh)) {
+                                $temperature = $machine->simulatorSafeTemperature();
+                                $temperatureIsFresh = true;
+                            }
 
                             $isOverTemperature = $temperature !== null
                                 && $machine->temperature_threshold !== null
@@ -287,11 +308,18 @@
                                         </div>
 
                                         <div class="min-w-0">
-                                            <div class="truncate text-sm font-semibold text-white">
-                                                {{ $machine->machine_code }}
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="truncate text-sm font-semibold text-white">
+                                                    {{ $machine->machine_code }}
+                                                </span>
+                                                @if ($isSimulator)
+                                                    <span class="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
+                                                        SIMULATOR
+                                                    </span>
+                                                @endif
                                             </div>
 
-                                            <div class="truncate text-xs text-slate-500">
+                                            <div class="truncate text-xs text-slate-400">
                                                 {{ $machine->name }}
                                             </div>
                                         </div>
@@ -313,7 +341,7 @@
                             <div class="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.06] pt-4 sm:grid-cols-3">
 
                                 <div>
-                                    <div class="text-[10px] uppercase tracking-[0.14em] text-slate-600">
+                                    <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">
                                         State
                                     </div>
 
@@ -323,7 +351,7 @@
                                 </div>
 
                                 <div>
-                                    <div class="text-[10px] uppercase tracking-[0.14em] text-slate-600">
+                                    <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">
                                         Temperature
                                     </div>
 
@@ -345,36 +373,58 @@
                                 </div>
 
                                 <div>
-                                    <div class="text-[10px] uppercase tracking-[0.14em] text-slate-600">
+                                    <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">
                                         Last Seen
                                     </div>
 
                                     <div class="mt-1 text-sm font-semibold text-white">
-                                        {{ $machine->last_seen_at ? $machine->last_seen_at->formatLocal('H:i:s') . ' WIB' : '—' }}
+                                        {{ $machine->last_seen_at ? $machine->last_seen_at->formatLocal('H:i:s') . ' WIB' : '-' }}
                                     </div>
 
-                                    <p class="mt-1 text-[10px] text-slate-600">
-                                        {{ $machine->last_seen_at?->diffForHumans() ?? 'Belum ada sinyal MQTT' }}
+                                    <p class="mt-1 text-[10px] text-slate-400">
+                                        {{ $isSimulator ? 'Always online (simulator)' : ($machine->last_seen_at?->diffForHumans() ?? 'Belum ada sinyal MQTT') }}
                                     </p>
                                 </div>
 
+                            </div>
+
+                            {{-- Quick Actions --}}
+                            <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+                                @if (auth()->user()->hasRole('admin', 'operator'))
+                                    <a href="{{ route('stock-slots.machine', ['machine' => $machine->id]) }}"
+                                        class="inline-flex min-h-[44px] items-center rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/30 hover:text-cyan-200 sm:min-h-[34px]">
+                                        Kelola Slot
+                                    </a>
+                                @endif
+
+                                @if (auth()->user()->hasRole('admin', 'technician'))
+                                    <a href="{{ route('telemetry.index', ['machine_id' => $machine->id]) }}"
+                                        class="inline-flex min-h-[44px] items-center rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/30 hover:text-cyan-200 sm:min-h-[34px]">
+                                        Telemetry
+                                    </a>
+                                @endif
+
+                                <a href="{{ route('customer.order.index', ['machine' => $machine->machine_code]) }}"
+                                    target="_blank" rel="noopener noreferrer"
+                                    class="inline-flex min-h-[44px] items-center rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/30 hover:text-cyan-200 sm:min-h-[34px]">
+                                    Buka Order
+                                </a>
                             </div>
                         </div>
 
                     @empty
 
-                        <div class="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.015] p-8 text-center">
+                        <div class="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.015] p-8 text-center md:col-span-2">
                             <div class="text-sm font-medium text-slate-400">
                                 Belum ada mesin.
                             </div>
 
-                            <div class="mt-1 text-xs text-slate-600">
+                            <div class="mt-1 text-xs text-slate-400">
                                 Data mesin akan muncul di sini setelah ditambahkan.
                             </div>
                         </div>
 
                     @endforelse
-                </div>
 
 
 
@@ -388,17 +438,11 @@
 
             <div class="border-b border-white/[0.06] px-5 py-5">
 
-                <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-white">
+                    System Health
+                </h3>
 
-                    <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-
-                    <h3 class="text-sm font-semibold text-white">
-                        System Health
-                    </h3>
-
-                </div>
-
-                <p class="mt-1 text-xs text-slate-600">
+                <p class="mt-1 text-xs text-slate-400">
                     Infrastructure and machine connectivity.
                 </p>
 
@@ -422,7 +466,7 @@
                                 Laravel Backend
                             </p>
 
-                            <p class="mt-0.5 text-[10px] text-slate-600">
+                            <p class="mt-0.5 text-[10px] text-slate-400">
                                 Application service
                             </p>
                         </div>
@@ -451,14 +495,18 @@
                                 PostgreSQL
                             </p>
 
-                            <p class="mt-0.5 text-[10px] text-slate-600">
+                            <p class="mt-0.5 text-[10px] text-slate-400">
                                 Primary database
                             </p>
                         </div>
 
                     </div>
 
-                   <span class="text-[10px] font-semibold text-emerald-300">
+                   <span @class([
+    'text-[10px] font-semibold',
+    'text-emerald-300' => str_starts_with($databaseHealth, 'ONLINE'),
+    'text-rose-300' => !str_starts_with($databaseHealth, 'ONLINE'),
+])>
     {{ $databaseHealth }}
 </span>
 
@@ -480,7 +528,7 @@
                                 MQTT Broker
                             </p>
 
-                            <p class="mt-0.5 text-[10px] text-slate-600">
+                            <p class="mt-0.5 text-[10px] text-slate-400">
                                 Machine communication
                             </p>
                         </div>
@@ -519,15 +567,21 @@
                         Recent Activity
                     </h3>
 
-                    <p class="mt-1 text-xs text-slate-600">
+                    <p class="mt-1 text-xs text-slate-400">
                         Latest events from the system.
                     </p>
 
                 </div>
 
-                <a href="#" class="text-xs font-medium text-cyan-300">
-                    View logs
-                </a>
+                @if (auth()->user()->hasRole('admin', 'operator', 'technician'))
+                    <a href="{{ route('dispensing.index') }}" class="inline-flex min-h-[44px] items-center text-xs font-medium text-cyan-300 transition hover:text-cyan-200">
+                        View logs
+                    </a>
+                @elseif (auth()->user()->hasRole('owner'))
+                    <a href="{{ route('orders.index') }}" class="inline-flex min-h-[44px] items-center text-xs font-medium text-cyan-300 transition hover:text-cyan-200">
+                        View logs
+                    </a>
+                @endif
 
             </div>
 
@@ -562,14 +616,14 @@
                                 {{ $activity['title'] }}
                             </p>
 
-                            <p class="mt-1 break-words text-[10px] text-slate-500">
+                            <p class="mt-1 break-words text-[10px] text-slate-400">
                                 {{ $activity['description'] }}
                             </p>
                         </div>
 
-                        <span class="shrink-0 text-[10px] text-slate-600"
+                        <span class="shrink-0 text-[10px] text-slate-400"
                             title="{{ $activity['occurred_at'] ? $activity['occurred_at']->formatLocal('d M Y H:i:s') . ' WIB' : 'Waktu tidak tersedia' }}">
-                            {{ $activity['occurred_at']?->diffForHumans() ?? '—' }}
+                            {{ $activity['occurred_at']?->diffForHumans() ?? '-' }}
                         </span>
                     </div>
                 @empty
@@ -577,7 +631,7 @@
                         <p class="text-xs text-slate-400">
                             Belum ada aktivitas tercatat.
                         </p>
-                        <p class="mt-1 text-[10px] text-slate-600">
+                        <p class="mt-1 text-[10px] text-slate-400">
                             Aktivitas akan muncul setelah ada pesanan, dispense, atau error mesin.
                         </p>
                     </div>
@@ -601,7 +655,7 @@
                             Stock Alerts
                         </h3>
 
-                        <p class="mt-1 text-xs text-slate-600">
+                        <p class="mt-1 text-xs text-slate-400">
                             Slots that need replenishment.
                         </p>
 
@@ -642,11 +696,11 @@
                                     · {{ $slot->product?->name ?? 'Produk belum ditentukan' }}
                                 </p>
 
-                                <p class="mt-1 text-[10px] text-slate-500">
+                                <p class="mt-1 text-[10px] text-slate-400">
                                     {{ $slot->machine?->machine_code ?? 'Mesin tidak diketahui' }}
                                 </p>
 
-                                <p class="mt-1 text-[10px] text-slate-600">
+                                <p class="mt-1 text-[10px] text-slate-400">
                                     Kapasitas: {{ $slot->capacity }} unit
                                 </p>
                             </div>
@@ -656,7 +710,7 @@
                                     {{ $availableQty }}
                                 </p>
 
-                                <p class="text-[9px] uppercase tracking-wider text-slate-500">
+                                <p class="text-[9px] uppercase tracking-wider text-slate-400">
                                     {{ $isEmpty ? 'Habis' : 'Tersedia' }}
                                 </p>
                             </div>
@@ -667,7 +721,7 @@
                         <p class="text-xs font-medium text-slate-300">
                             Tidak ada peringatan stok.
                         </p>
-                        <p class="mt-1 text-[10px] text-slate-500">
+                        <p class="mt-1 text-[10px] text-slate-400">
                             Semua slot memiliki stok siap jual di atas batas peringatan.
                         </p>
                     </div>
@@ -678,5 +732,7 @@
         </div>
 
     </section>
+
+    </div>
 
 @endsection

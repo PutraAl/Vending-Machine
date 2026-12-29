@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_xsOuXVyPCEas1omstSpV6GMog3M0",
+      "name": "vending-machines",
+      "directory": "backend",
+      "orgId": "team_5KvulpDJ0zZidm5PRjy1AYOl"
+    }
+  ]
+}

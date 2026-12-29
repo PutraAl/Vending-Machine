@@ -7,15 +7,11 @@
         {{-- Header --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <div class="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">
-                    Product Management
-                </div>
-
-                <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">
+                <h1 class="text-2xl font-semibold tracking-tight text-white">
                     Categories
                 </h1>
 
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="mt-1 text-sm text-slate-400">
                     Kelola kategori produk vending machine.
                 </p>
             </div>
@@ -47,10 +43,11 @@
 
         {{-- Table --}}
         <div class="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b111c]">
+            <p class="border-b border-white/[0.05] px-4 py-2 text-xs text-slate-400 md:hidden">Geser tabel ke samping untuk melihat semua kolom.</p>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead class="border-b border-white/[0.06] bg-white/[0.02]">
-                        <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-500">
+                        <tr class="text-left text-xs uppercase tracking-[0.12em] text-slate-400">
                             <th class="px-6 py-4">Category</th>
                             <th class="px-6 py-4">Description</th>
                             <th class="px-6 py-4">Products</th>
@@ -71,14 +68,14 @@
                                             Active
                                         </div>
                                     @else
-                                        <div class="mt-1 text-[11px] text-slate-500">
+                                        <div class="mt-1 text-[11px] text-slate-400">
                                             Inactive
                                         </div>
                                     @endif
                                 </td>
 
                                 <td class="max-w-md px-6 py-4 text-slate-400">
-                                    {{ $category->description ?: '—' }}
+                                    {{ $category->description ?: '-' }}
                                 </td>
 
                                 <td class="px-6 py-4">
@@ -89,12 +86,12 @@
 
                                 <td class="px-6 py-4">
                                     <div class="flex justify-end gap-2">
-                                        <button type="button" @click='openEdit(@json($category))' class="rounded-lg px-3 py-2 text-xs font-medium text-slate-300
+                                        <button type="button" @click='openEdit(@json($category))' class="min-h-[44px] sm:min-h-0 rounded-lg px-3 py-2 text-xs font-medium text-slate-300
                                                        transition hover:bg-white/[0.05] hover:text-white">
                                             Edit
                                         </button>
 
-                                        <button type="button" @click='openDelete(@json($category))' class="rounded-lg px-3 py-2 text-xs font-medium text-rose-400
+                                        <button type="button" @click='openDelete(@json($category))' class="min-h-[44px] sm:min-h-0 rounded-lg px-3 py-2 text-xs font-medium text-rose-400
                                                        transition hover:bg-rose-400/[0.08]">
                                             Delete
                                         </button>
@@ -108,7 +105,7 @@
                                         Belum ada category.
                                     </div>
 
-                                    <div class="mt-1 text-xs text-slate-600">
+                                    <div class="mt-1 text-xs text-slate-400">
                                         Tambahkan category pertama untuk mulai mengelola product.
                                     </div>
                                 </td>
@@ -120,7 +117,7 @@
         </div>
 
         {{-- Slide-over --}}
-        <div x-show="drawerOpen" class="fixed inset-0 z-[70]" @keydown.escape.window="closeDrawer()">
+        <div x-show="drawerOpen" role="dialog" aria-modal="true" aria-label="Form kategori" class="fixed inset-0 z-[70]" @keydown.escape.window="closeDrawer()">
             {{-- Overlay --}}
             <div class="absolute inset-0 bg-black/60" @click="closeDrawer()"></div>
 
@@ -134,14 +131,14 @@
                 <div class="flex h-[73px] shrink-0 items-center justify-between border-b border-white/[0.06] px-6">
                     <div>
                         <div class="text-sm font-semibold text-white" x-text="drawerTitle"></div>
-                        <div class="mt-1 text-xs text-slate-600">
+                        <div class="mt-1 text-xs text-slate-400">
                             Kelola data category
                         </div>
                     </div>
 
-                    <button type="button" @click="closeDrawer()" class="flex h-9 w-9 items-center justify-center rounded-lg
-                               text-slate-500 transition hover:bg-white/[0.05] hover:text-white">
-                        ✕
+                    <button type="button" @click="closeDrawer()" aria-label="Tutup panel kategori" class="flex h-11 w-11 items-center justify-center rounded-lg
+                               text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
+                        <span aria-hidden="true">✕</span>
                     </button>
                 </div>
 
@@ -153,26 +150,26 @@
 
                         {{-- Name --}}
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Category Name
                             </label>
 
                             <input type="text" name="name" x-model="form.name" required class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                       px-4 py-3 text-sm text-white outline-none
-                                       placeholder:text-slate-700
+                                       px-4 py-3 text-base sm:text-sm text-white outline-none
+                                       placeholder:text-slate-400
                                        focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Contoh: Makanan">
                         </div>
 
                         {{-- Description --}}
                         <div>
-                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-500">
+                            <label class="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
                                 Description
                             </label>
 
                             <textarea name="description" x-model="form.description" rows="4" class="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.03]
-                                       px-4 py-3 text-sm text-white outline-none
-                                       placeholder:text-slate-700
+                                       px-4 py-3 text-base sm:text-sm text-white outline-none
+                                       placeholder:text-slate-400
                                        focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/10"
                                 placeholder="Deskripsi category..."></textarea>
                         </div>
@@ -212,7 +209,7 @@
         </div>
 
         {{-- Delete confirmation --}}
-        <div x-show="deleteOpen" class="fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div x-show="deleteOpen" role="dialog" aria-modal="true" aria-label="Konfirmasi hapus kategori" class="fixed inset-0 z-[80] flex items-center justify-center p-4">
             <div class="absolute inset-0 bg-black/70" @click="deleteOpen = false"></div>
 
             <div class="relative w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#0b111c] p-6 shadow-2xl">
@@ -224,7 +221,7 @@
                     Delete Category?
                 </h3>
 
-                <p class="mt-2 text-sm leading-6 text-slate-500">
+                <p class="mt-2 text-sm leading-6 text-slate-400">
                     Category
                     <span class="font-medium text-slate-300" x-text="deleteCategoryName"></span>
                     akan dihapus.
